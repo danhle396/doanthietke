@@ -12,6 +12,7 @@ Mở `so_do_khoi.drawio` bằng [diagrams.net / draw.io](https://app.diagrams.ne
 | 5. Board DE2           | thạch anh, PLL, SoC, công tắc, LED, JP1 – flash SPI, RS-232, nạp JTAG   | `png/so_do_khoi_5_board_de2.png`        |
 | 6. Quy trình thiết kế  | đặc tả → kiến trúc → RTL → xác minh → hiệu năng → tổng hợp → hiện thực  | `png/so_do_khoi_6_quy_trinh.png`        |
 | 7. Luồng xác minh      | chương trình → GCC → mô phỏng RTL / Spike → so sánh, kiểm tra → kết quả | `png/so_do_khoi_7_xac_minh.png`         |
+| 8. Đường dữ liệu       | PC, bộ nhớ lệnh, tệp thanh ghi, ALU, mux forwarding, bộ nhớ dữ liệu, ghi ngược | `png/so_do_khoi_8_datapath.png` |
 
 File `.drawio` và ảnh PNG được sinh cùng lúc bằng `python scripts/draw_simple_diagrams.py`. Sửa trong script rồi
 chạy lại để hai bản luôn giống nhau; nếu sửa trực tiếp bằng draw.io thì xuất lại PNG bằng File → Export as → PNG.

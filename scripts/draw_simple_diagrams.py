@@ -12,7 +12,7 @@ from xml.sax.saxutils import escape
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, Rectangle
+from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "docs", "diagrams")
@@ -20,19 +20,12 @@ PNG_DIR = os.path.join(OUT_DIR, "png")
 
 plt.rcParams["font.family"] = ["Arial", "DejaVu Sans"]
 
+# Sơ đồ không màu: nền trắng, viền và chữ đen. Các loại hộp/đường vẫn giữ tên riêng để
+# phân biệt trong code; đường ngắt, cập nhật... phân biệt bằng nét đứt và nhãn.
 # fill, stroke
-C = {
-    "cpu": ("#DAE8FC", "#6C8EBF"),
-    "mem": ("#D5E8D4", "#82B366"),
-    "bus": ("#FFE6CC", "#D79B00"),
-    "per": ("#F8CECC", "#B85450"),
-    "tim": ("#E1D5E7", "#9673A6"),
-    "ctl": ("#FFF2CC", "#D6B656"),
-    "gry": ("#F5F5F5", "#666666"),
-    "wht": ("#FFFFFF", "#333333"),
-    "box": ("#FAFAFA", "#999999"),
-}
-LINE = {"data": "#333333", "irq": "#B85450", "fwd": "#2E7D32", "ctl": "#B85450", "upd": "#7B4FA0"}
+C = {k: ("#FFFFFF", "#000000") for k in ("cpu", "mem", "bus", "per", "tim", "ctl", "gry", "wht", "box")}
+LINE = {k: "#000000" for k in ("data", "irq", "fwd", "ctl", "upd")}
+TEXT = "#000000"
 
 
 FS = 1.35  # phóng chữ để khi thu sơ đồ vào khổ 16 cm chữ vẫn khoảng 7–8 pt
@@ -51,7 +44,10 @@ class Diagram:
         self.items.append(("line", dict(pts=pts, kind=kind, label=label, lpos=lpos, arrow=arrow, both=both,
                                         dashed=dashed, fs=round(fs * FS))))
 
-    def text(self, x, y, s, fs=11, color="#333333", bold=False):
+    def dot(self, x, y):
+        self.items.append(("dot", dict(x=x, y=y)))
+
+    def text(self, x, y, s, fs=11, color=TEXT, bold=False):
         self.items.append(("text", dict(x=x, y=y, s=s, fs=round(fs * FS), color=color, bold=bold)))
 
     # ------------------------------------------------------------------ PNG
@@ -66,25 +62,26 @@ class Diagram:
                 if d["group"]:
                     ax.add_patch(Rectangle((d["x"], d["y"]), d["w"], d["h"], fc=fill, ec=stroke, lw=1.0, ls="--"))
                     ax.text(d["x"] + 10, d["y"] + 8, d["title"], fontsize=d["fs"] * k, fontweight="bold",
-                            va="top", ha="left", color="#333333")
+                            va="top", ha="left", color=TEXT)
                     continue
                 ax.add_patch(FancyBboxPatch((d["x"], d["y"]), d["w"], d["h"],
                                             boxstyle="round,pad=0,rounding_size=6", fc=fill, ec=stroke, lw=1.2))
                 cx, cy = d["x"] + d["w"] / 2, d["y"] + d["h"] / 2
                 if d["rot"]:
                     ax.text(cx, cy, d["title"], rotation=90, fontsize=d["fs"] * k, fontweight="bold",
-                            ha="center", va="center")
+                            ha="center", va="center", color=TEXT)
                     continue
                 sub_lines = d["sub"].split("\n") if d["sub"] else []
                 lh_t, lh_s = d["fs"] * 1.25, (d["fs"] - 2) * 1.3
                 total = lh_t * len(d["title"].split("\n")) + lh_s * len(sub_lines)
                 y0 = cy - total / 2
                 for t in d["title"].split("\n"):
-                    ax.text(cx, y0 + lh_t / 2, t, fontsize=d["fs"] * k, fontweight="bold", ha="center", va="center")
+                    ax.text(cx, y0 + lh_t / 2, t, fontsize=d["fs"] * k, fontweight="bold", ha="center", va="center",
+                            color=TEXT)
                     y0 += lh_t
                 for s in sub_lines:
                     ax.text(cx, y0 + lh_s / 2, s, fontsize=(d["fs"] - 2) * k, ha="center", va="center",
-                            color="#222222")
+                            color=TEXT)
                     y0 += lh_s
             elif kind == "line":
                 col = LINE[d["kind"]]
@@ -101,6 +98,8 @@ class Diagram:
                     lx, ly = d["lpos"] or ((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)
                     ax.text(lx, ly, d["label"], fontsize=d["fs"] * k, ha="center", va="center", color=col,
                             bbox=dict(fc="white", ec="none", pad=1.2))
+            elif kind == "dot":
+                ax.add_patch(Circle((d["x"], d["y"]), 3.2, fc="#000000", ec="#000000", zorder=5))
             elif kind == "text":
                 ax.text(d["x"], d["y"], d["s"], fontsize=d["fs"] * k, ha="center", va="center", color=d["color"],
                         fontweight="bold" if d["bold"] else "normal")
@@ -156,6 +155,10 @@ class Diagram:
                                  f'verticalAlign=middle;fontSize={d["fs"]};fontColor={col};labelBackgroundColor=#FFFFFF;"'
                                  f' vertex="1" parent="1"><mxGeometry x="{lx - w / 2}" y="{ly - 10}" width="{w}" '
                                  f'height="20" as="geometry"/></mxCell>')
+            elif kind == "dot":
+                cells.append(f'<mxCell id="{nid()}" value="" style="ellipse;html=1;fillColor=#000000;strokeColor=#000000;" '
+                             f'vertex="1" parent="1"><mxGeometry x="{d["x"] - 3}" y="{d["y"] - 3}" width="6" height="6" '
+                             f'as="geometry"/></mxCell>')
             elif kind == "text":
                 w = 9 * len(d["s"]) + 10
                 cells.append(f'<mxCell id="{nid()}" value="{escape(d["s"])}" style="text;html=1;align=center;'
@@ -400,10 +403,208 @@ def verify():
     return d
 
 
+def datapath_2hang():
+    d = Diagram("8. Đường dữ liệu của lõi", 940, 900)
+    # ---- khung các tầng: hàng trên IF, ID; hàng dưới EX, MEM, WB
+    for x, y, w, h, t in [(44, 30, 328, 290, "IF – Nạp lệnh"), (400, 30, 530, 290, "ID – Giải mã"),
+                          (66, 470, 380, 270, "EX – Thực thi"), (474, 470, 210, 270, "MEM – Bộ nhớ"),
+                          (712, 470, 218, 270, "WB – Ghi kết quả")]:
+        d.box(x, y, w, h, t, "", "box", group=True, fs=13)
+    for x, y, t in [(378, 30, "IF/ID"), (44, 470, "ID/EX"), (452, 470, "EX/MEM"), (690, 470, "MEM/WB")]:
+        d.box(x, y, 16, 290 if y == 30 else 270, t, "", "ctl", rot=True, fs=11)
+
+    # ---- IF
+    d.box(58, 70, 44, 200, "Mux\nPC", "", "wht", fs=12)
+    d.box(130, 80, 100, 46, "PC", "", "wht", fs=13)
+    d.box(248, 80, 112, 46, "Bộ nhớ lệnh", "", "mem", fs=12)
+    d.box(130, 150, 70, 40, "PC + 2/4", "", "wht", fs=11)
+    d.box(130, 220, 200, 54, "BHT + BTB", "đoán rẽ nhánh", "tim", fs=12)
+    d.line([(102, 103), (130, 103)])
+    d.line([(230, 103), (248, 103)])
+    d.line([(150, 126), (150, 150)])
+    d.line([(215, 126), (215, 220)])
+    d.line([(130, 170), (102, 170)])
+    d.line([(130, 247), (102, 247)])
+    d.line([(360, 103), (378, 103)])
+
+    # ---- ID
+    d.box(416, 66, 130, 50, "Giải nén lệnh C", "16 → 32 bit", "wht", fs=12)
+    d.box(416, 150, 130, 50, "Giải mã lệnh", "", "wht", fs=12)
+    d.box(416, 235, 130, 50, "Tạo hằng số", "", "wht", fs=12)
+    d.box(600, 66, 150, 174, "Tệp\nthanh ghi", "32 × 32 bit", "mem", fs=13)
+    d.line([(394, 91), (416, 91)])
+    d.line([(481, 116), (481, 150)])
+    d.line([(481, 200), (481, 235)])
+    d.line([(546, 190), (600, 190)])
+    d.line([(546, 160), (570, 160), (570, 50), (790, 50)], arrow=False)
+    d.line([(750, 110), (790, 110)], arrow=False)
+    d.line([(750, 210), (790, 210)], arrow=False)
+    d.line([(546, 265), (790, 265)], arrow=False)
+    d.line([(790, 50), (790, 335), (52, 335), (52, 470)])
+    for y in (110, 210, 265):
+        d.dot(790, y)
+
+    # ---- EX
+    d.box(80, 545, 96, 150, "Mux\nforwarding", "", "wht", fs=12)
+    d.box(204, 555, 44, 50, "Mux", "", "wht", fs=12)
+    d.box(204, 635, 44, 50, "Mux", "", "wht", fs=12)
+    d.box(290, 555, 84, 130, "ALU", "", "wht", fs=14)
+    d.box(230, 498, 200, 40, "Nhánh", "so sánh, tính đích", "wht", fs=12)
+    d.box(280, 698, 100, 30, "Nhân / chia", "", "wht", fs=11)
+    d.box(396, 555, 40, 170, "Mux", "", "wht", fs=12)
+    d.line([(60, 575), (80, 575)])
+    d.line([(60, 655), (80, 655)])
+    d.line([(176, 580), (204, 580)])
+    d.line([(176, 660), (204, 660)])
+    d.line([(248, 580), (290, 580)])
+    d.line([(248, 660), (290, 660)])
+    d.line([(60, 530), (226, 530), (226, 555)], label="PC", lpos=(120, 530))
+    d.line([(60, 740 - 12), (226, 740 - 12), (226, 685)], label="hằng số", lpos=(195, 728))
+    d.line([(150, 545), (150, 510), (230, 510)])
+    d.line([(160, 695), (160, 713), (280, 713)])
+    d.line([(374, 620), (396, 620)])
+    d.line([(380, 713), (396, 713)])
+    d.line([(416, 538), (416, 555)])
+    d.line([(436, 640), (452, 640)])
+
+    # ---- MEM
+    d.box(490, 500, 130, 56, "CSR", "ngắt, ngoại lệ", "ctl", fs=12)
+    d.box(490, 580, 130, 70, "Load / store", "RAM, ngoại vi", "wht", fs=12)
+    d.box(638, 500, 36, 220, "Mux", "", "wht", fs=12)
+    d.line([(468, 528), (490, 528)])
+    d.line([(468, 605), (490, 605)])
+    d.line([(468, 632), (490, 632)])
+    d.line([(620, 528), (638, 528)])
+    d.line([(620, 615), (638, 615)])
+    d.line([(468, 712), (638, 712)])
+    d.line([(674, 610), (690, 610)])
+
+    # ---- WB
+    d.box(728, 560, 186, 70, "Ghi kết quả", "vào tệp thanh ghi", "wht", fs=12)
+    d.box(728, 660, 186, 56, "Bộ đếm", "hiệu năng", "wht", fs=12)
+    d.line([(706, 595), (728, 595)])
+    d.line([(706, 688), (728, 688)])
+    d.line([(905, 560), (905, 365), (675, 365), (675, 240)])
+
+    # ---- đổi hướng PC và cập nhật bộ dự đoán
+    d.line([(618, 500), (618, 380), (92, 380), (92, 270)], kind="ctl", label="trap, ngắt", lpos=(470, 380))
+    d.line([(250, 498), (250, 400), (68, 400), (68, 270)], kind="ctl", label="sửa PC khi đoán sai",
+           lpos=(160, 400))
+    d.line([(420, 498), (420, 360), (300, 360), (300, 274)], kind="upd", dashed=True,
+           label="cập nhật BHT, BTB", lpos=(360, 360))
+    # ---- forwarding
+    d.line([(460, 740), (460, 765), (126, 765), (126, 695)], kind="fwd", dashed=True, label="forwarding",
+           lpos=(300, 765))
+    d.line([(698, 740), (698, 790), (100, 790), (100, 695)], kind="fwd", dashed=True, label="forwarding",
+           lpos=(400, 790))
+    d.box(44, 820, 886, 66, "Khối xử lý xung đột (hazard unit)",
+          "dừng (stall) khi load-use, nhân/chia chưa xong, chờ bus; hủy (flush) lệnh khi sai dự đoán hoặc trap",
+          "gry", fs=13)
+    return d
+
+
+def datapath():
+    d = Diagram("8. Đường dữ liệu của lõi", 1560, 755)
+    top, bot = 55, 580
+    gh = bot - top
+    for x, w, t in [(10, 290, "IF – Nạp lệnh"), (332, 320, "ID – Giải mã"), (684, 380, "EX – Thực thi"),
+                    (1096, 230, "MEM – Bộ nhớ"), (1358, 190, "WB – Ghi kết quả")]:
+        d.box(x, top, w, gh, t, "", "box", group=True, fs=13)
+    for x, t in [(306, "IF/ID"), (658, "ID/EX"), (1070, "EX/MEM"), (1332, "MEM/WB")]:
+        d.box(x, top, 20, gh, t, "", "ctl", rot=True, fs=11)
+
+    # ---- IF
+    d.box(40, 150, 44, 230, "Mux\nPC", "", "wht", fs=12)
+    d.box(96, 215, 64, 50, "PC", "", "wht", fs=13)
+    d.box(96, 100, 190, 48, "BHT + BTB", "đoán rẽ nhánh", "tim", fs=12)
+    d.box(96, 335, 90, 44, "PC + 2/4", "", "wht", fs=12)
+    d.box(180, 215, 110, 50, "Bộ nhớ lệnh", "", "mem", fs=12)
+    d.line([(160, 240), (180, 240)])
+    d.line([(128, 215), (128, 148)])
+    d.line([(128, 265), (128, 335)])
+    d.line([(96, 124), (62, 124), (62, 150)])
+    d.line([(96, 357), (84, 357)])
+    d.line([(84, 240), (96, 240)])
+    d.line([(290, 240), (306, 240)])
+
+    # ---- ID
+    d.box(350, 100, 140, 56, "Giải nén lệnh C", "16 → 32 bit", "wht", fs=12)
+    d.box(350, 185, 140, 60, "Giải mã lệnh", "", "wht", fs=12)
+    d.box(350, 290, 140, 50, "Tạo hằng số", "", "wht", fs=12)
+    d.box(520, 100, 120, 240, "Tệp\nthanh ghi", "32 × 32 bit", "mem", fs=13)
+    d.line([(326, 128), (350, 128)])
+    d.line([(420, 156), (420, 185)])
+    d.line([(420, 245), (420, 290)])
+    d.line([(490, 215), (520, 215)])
+    d.line([(640, 150), (658, 150)])
+    d.line([(640, 260), (658, 260)])
+    d.line([(490, 315), (500, 315), (500, 340), (658, 340)])
+    d.line([(350, 215), (338, 215), (338, 520), (658, 520)], label="điều khiển", lpos=(500, 520))
+
+    # ---- EX
+    d.box(700, 150, 100, 190, "Mux\nforwarding", "", "wht", fs=12)
+    d.line([(678, 180), (700, 180)])
+    d.line([(678, 300), (700, 300)])
+    d.box(824, 150, 44, 60, "Mux", "", "wht", fs=12)
+    d.box(824, 270, 44, 60, "Mux", "", "wht", fs=12)
+    d.box(900, 170, 98, 160, "ALU", "", "wht", fs=14)
+    d.box(900, 100, 140, 52, "Nhánh", "so sánh, tính đích", "wht", fs=12)
+    d.box(900, 355, 98, 46, "Nhân / chia", "", "wht", fs=12)
+    d.box(1016, 200, 36, 130, "Mux", "", "wht", fs=12)
+    d.line([(800, 180), (824, 180)])
+    d.line([(800, 300), (824, 300)])
+    d.line([(868, 180), (900, 180)])
+    d.line([(868, 300), (900, 300)])
+    d.line([(812, 180), (812, 126), (900, 126)])
+    d.line([(812, 300), (812, 378), (900, 378)])
+    d.line([(678, 98), (846, 98), (846, 150)], label="PC", lpos=(760, 98))
+    d.line([(678, 460), (846, 460), (846, 330)], label="hằng số", lpos=(750, 460))
+    d.line([(998, 250), (1016, 250)])
+    d.line([(998, 378), (1034, 378), (1034, 330)])
+    d.line([(1034, 152), (1034, 200)])
+    d.line([(1052, 265), (1070, 265)])
+    d.line([(812, 300), (812, 430), (1070, 430)], label="dữ liệu store", lpos=(950, 430))
+
+    # ---- MEM
+    d.box(1110, 115, 110, 70, "CSR", "ngắt, ngoại lệ", "ctl", fs=12)
+    d.box(1110, 230, 110, 80, "Load / store", "RAM, ngoại vi", "wht", fs=12)
+    d.box(1260, 130, 40, 200, "Mux", "", "wht", fs=12)
+    d.line([(1090, 150), (1110, 150)])
+    d.line([(1090, 255), (1110, 255)])
+    d.line([(1090, 292), (1110, 292)])
+    d.line([(1220, 150), (1260, 150)])
+    d.line([(1220, 270), (1260, 270)])
+    d.line([(1090, 420), (1280, 420), (1280, 330)])
+    d.line([(1300, 230), (1332, 230)])
+
+    # ---- WB
+    d.box(1372, 190, 160, 70, "Ghi kết quả", "vào tệp thanh ghi", "wht", fs=12)
+    d.box(1372, 105, 160, 60, "Bộ đếm", "hiệu năng", "wht", fs=12)
+    d.line([(1352, 225), (1372, 225)])
+    d.line([(1352, 135), (1372, 135)])
+
+    d.line([(1452, 260), (1452, 640), (580, 640), (580, 340)], label="ghi kết quả vào tệp thanh ghi",
+           lpos=(1000, 640))
+    d.line([(1080, 580), (1080, 600), (745, 600), (745, 340)], kind="fwd", dashed=True, label="forwarding",
+           lpos=(900, 600))
+    d.line([(1342, 580), (1342, 620), (715, 620), (715, 340)], kind="fwd", dashed=True, label="forwarding",
+           lpos=(1200, 620))
+    d.line([(970, 100), (970, 30), (24, 30), (24, 200), (40, 200)], kind="ctl", label="sửa PC khi đoán sai",
+           lpos=(560, 30))
+    d.line([(1165, 115), (1165, 10), (14, 10), (14, 235), (40, 235)], kind="ctl",
+           label="trap, ngắt: nhảy tới trình xử lý", lpos=(560, 10))
+    d.line([(940, 100), (940, 49), (180, 49), (180, 100)], kind="upd", dashed=True, label="cập nhật BHT, BTB",
+           lpos=(560, 49))
+    d.box(10, 675, 1540, 70, "Khối xử lý xung đột (hazard unit)",
+          "dừng (stall) khi load-use, nhân/chia chưa xong, chờ bus; hủy (flush) lệnh khi sai dự đoán hoặc trap",
+          "gry", fs=13)
+    return d
+
+
 def main():
     os.makedirs(PNG_DIR, exist_ok=True)
     ds = [("soc", soc()), ("pipeline", pipeline()), ("du_doan_re_nhanh", predictor()), ("uart_spi", uart_spi()),
-          ("board_de2", board()), ("quy_trinh", flow()), ("xac_minh", verify())]
+          ("board_de2", board()), ("quy_trinh", flow()), ("xac_minh", verify()), ("datapath", datapath())]
     pages = []
     for i, (key, d) in enumerate(ds, 1):
         d.png(os.path.join(PNG_DIR, f"so_do_khoi_{i}_{key}.png"))
