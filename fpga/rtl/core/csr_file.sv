@@ -9,7 +9,6 @@ module csr_file
 ) (
   input  logic        clk,
   input  logic        rst_n,
-  // CSR instruction
   input  logic        csr_access,
   input  logic [11:0] csr_addr,
   input  logic [1:0]  csr_op,
@@ -18,7 +17,6 @@ module csr_file
   input  logic        csr_commit,
   output logic [31:0] csr_rdata,
   output logic        csr_illegal,
-  // trap / return
   input  logic        trap,
   input  logic        trap_irq,
   input  logic [3:0]  trap_cause,
@@ -27,13 +25,11 @@ module csr_file
   output logic [31:0] trap_target,
   input  logic        mret,
   output logic [31:0] mepc,
-  // interrupts
   input  logic        irq_mtip,
   input  logic        irq_msip,
   input  logic        irq_meip,
   output logic        irq_req,
   output logic [3:0]  irq_cause,
-  // counters
   input  logic [63:0] mtime,
   input  logic        instret_inc,
   input  logic        instret_rd_bypass,
@@ -45,7 +41,6 @@ module csr_file
                                    | (ENABLE_C ? 32'h0000_0004 : 32'h0);
   localparam logic [31:0] EPC_MASK = ENABLE_C ? 32'hFFFF_FFFE : 32'hFFFF_FFFC;
 
-  // ---------------- State ----------------
   logic        mstatus_mie, mstatus_mpie;
   logic        mie_meie, mie_mtie, mie_msie;
   logic [31:0] mtvec_q;
@@ -64,7 +59,6 @@ module csr_file
   assign mie_val     = {20'b0, mie_meie, 3'b0, mie_mtie, 3'b0, mie_msie, 3'b0};
   assign minstret_rd = minstret_q + {63'b0, instret_rd_bypass && !inhibit_ir};
 
-  // ---------------- Read mux / existence ----------------
   logic [63:0] hpm_sel;
   always_comb begin
     hpm_sel = 64'b0;
@@ -121,7 +115,6 @@ module csr_file
 
   assign do_write = csr_commit && csr_access && csr_wr && !csr_illegal;
 
-  // ---------------- Interrupts ----------------
   logic pend_mei, pend_msi, pend_mti;
   assign pend_mei = irq_meip && mie_meie;
   assign pend_msi = irq_msip && mie_msie;
@@ -134,7 +127,6 @@ module csr_file
     else               irq_cause = IRQ_MTI;
   end
 
-  // ---------------- Trap target ----------------
   always_comb begin
     if (mtvec_q[0] && trap_irq)
       trap_target = {mtvec_q[31:2], 2'b00} + {26'b0, trap_cause, 2'b00};
@@ -144,7 +136,6 @@ module csr_file
 
   assign mepc = mepc_q;
 
-  // ---------------- Sequential state ----------------
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       mstatus_mie  <= 1'b0;
@@ -193,7 +184,6 @@ module csr_file
     end
   end
 
-  // Counters: an explicit CSR write takes precedence over the increment.
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       mcycle_q   <= 64'b0;

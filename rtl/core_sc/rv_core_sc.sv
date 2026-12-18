@@ -8,14 +8,12 @@ module rv_core_sc
 ) (
   input  logic        clk,
   input  logic        rst_n,
-  // instruction bus (Wishbone master, read only)
   output logic        ibus_cyc_o,
   output logic        ibus_stb_o,
   output logic [31:0] ibus_adr_o,
   input  logic [31:0] ibus_dat_i,
   input  logic        ibus_ack_i,
   input  logic        ibus_err_i,
-  // data bus (Wishbone master)
   output logic        dbus_cyc_o,
   output logic        dbus_stb_o,
   output logic        dbus_we_o,
@@ -33,7 +31,6 @@ module rv_core_sc
 
   logic [31:0] pc_q, insn;
 
-  // ---------------- Wishbone master ports ----------------
   logic        ibus_err, fetch_ok;
   logic        dbus_req, dbus_we, dbus_ready, dbus_err;
   logic [3:0]  dbus_be;
@@ -56,7 +53,6 @@ module rv_core_sc
   assign dbus_err   = dbus_err_i;
   assign dbus_rdata = dbus_dat_i;
 
-  // ---------------- Decode ----------------
   logic        d_illegal, d_use_rs1, d_use_rs2, d_rd_we, d_opb_imm;
   logic [4:0]  d_rs1, d_rs2, d_rd;
   logic [3:0]  d_alu_op;
@@ -77,7 +73,6 @@ module rv_core_sc
 
   imm_gen u_imm (.insn(insn), .imm_type(d_imm_type), .imm(imm));
 
-  // ---------------- Register file ----------------
   logic        rf_we;
   logic [4:0]  rf_waddr;
   logic [31:0] rf_wdata, rs1_val, rs2_val;
@@ -88,7 +83,6 @@ module rv_core_sc
     .raddr1(d_rs1), .raddr2(d_rs2), .rdata1(rs1_val), .rdata2(rs2_val)
   );
 
-  // ---------------- Execute ----------------
   logic [31:0] opa, opb, alu_res;
   always_comb begin
     case (d_opa_sel)
@@ -109,7 +103,6 @@ module rv_core_sc
     .taken(taken), .target(target), .link(link), .actual_npc(actual_npc)
   );
 
-  // ---------------- CSR / interrupts ----------------
   logic        csr_access, csr_wr, csr_illegal, irq_req, take_irq, trap, mret;
   logic [31:0] csr_rdata, trap_target, mepc, csr_operand;
   logic [3:0]  irq_cause, trap_cause;
@@ -118,8 +111,7 @@ module rv_core_sc
   logic        instret_inc, retire;
   logic        ev_branch, ev_jump, ev_bus_wait;
 
-  // ---------------- Exceptions (priority order) ----------------
-  logic        pre_exc;          // detected before the memory access
+  logic        pre_exc;
   logic [3:0]  pre_cause;
   logic [31:0] pre_tval;
   logic        misaligned, lsu_exc, acc_exc, exc;
@@ -215,7 +207,6 @@ module rv_core_sc
     .hpm_inc({1'b0, ev_bus_wait, 2'b00, 1'b0, ev_jump, 1'b0, ev_branch})
   );
 
-  // ---------------- Next PC ----------------
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n)         pc_q <= RESET_PC;
     else if (stall)     pc_q <= pc_q;
@@ -230,7 +221,6 @@ module rv_core_sc
     else if (dbus_req)   bus_started_q <= 1'b1;
   end
 
-  // ---------------- Write-back (+ commit log) ----------------
   logic [31:0] result;
   always_comb begin
     if (d_load)               result = load_data;
@@ -249,7 +239,6 @@ module rv_core_sc
   end
 
   /* verilator lint_off UNUSEDSIGNAL */
-  // Retired-event outputs of wb_stage not needed here (no compressed/mispredict).
   logic wb_retire, wb_instret, ev_b, ev_bm, ev_j, ev_jm, ev_c;
   /* verilator lint_on UNUSEDSIGNAL */
 
@@ -282,7 +271,6 @@ module rv_core_sc
   );
 
   /* verilator lint_off UNUSEDSIGNAL */
-  // Decoder outputs not needed by a single-cycle datapath.
   logic unused;
   assign unused = ^{d_use_rs1, d_use_rs2, d_md, d_fence_i};
   /* verilator lint_on UNUSEDSIGNAL */

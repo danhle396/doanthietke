@@ -4,7 +4,6 @@ module bht #(
   input  logic        clk,
   input  logic        rst_n,
   /* verilator lint_off UNUSEDSIGNAL */
-  // Only the index bits of the PCs are used.
   input  logic [31:0] rd_pc,
   output logic        rd_taken,
   input  logic        upd_en,
@@ -15,7 +14,6 @@ module bht #(
 
   localparam int IW = $clog2(ENTRIES);
 
-  // packed array: plain registers for synthesis (no memory inference)
   logic [ENTRIES-1:0][1:0] cnt_q;
   logic [IW-1:0] rd_idx, upd_idx;
 
@@ -23,7 +21,6 @@ module bht #(
   assign upd_idx  = upd_pc[IW:1];
   assign rd_taken = cnt_q[rd_idx][1];
 
-  // one register per entry (explicit decode: synthesizes to plain flip-flops)
   genvar i;
   generate
   for (i = 0; i < ENTRIES; i = i + 1) begin : g_e

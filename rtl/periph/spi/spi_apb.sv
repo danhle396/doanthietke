@@ -25,7 +25,6 @@ module spi_apb #(
                           A_DIV  = 12'h0C, A_CS = 12'h10, A_IRQ_EN = 12'h14,
                           A_IRQ_ST = 12'h18;
 
-  // ---------------- APB decode ----------------
   logic valid_off, wr, rd;
   assign valid_off = (paddr == A_DATA) || (paddr == A_STATUS) || (paddr == A_CTRL) ||
                      (paddr == A_DIV) || (paddr == A_CS) || (paddr == A_IRQ_EN) ||
@@ -41,13 +40,11 @@ module spi_apb #(
     for (int b = 0; b < 4; b++) if (strb[b]) merge[b*8 +: 8] = nw[b*8 +: 8];
   endfunction
 
-  // ---------------- Registers ----------------
   logic [3:0]  ctrl_q, cs_q, irq_en_q;
   logic [15:0] div_q;
   logic        done_q, overrun_q;
 
   /* verilator lint_off UNUSEDSIGNAL */
-  // Full-width merged write values; only the implemented bits are stored.
   logic [31:0] ctrl_w, div_w, cs_w, irq_en_w;
   /* verilator lint_on UNUSEDSIGNAL */
   assign ctrl_w   = merge({28'b0, ctrl_q}, pwdata, pstrb);
@@ -55,7 +52,6 @@ module spi_apb #(
   assign cs_w     = merge({28'b0, cs_q}, pwdata, pstrb);
   assign irq_en_w = merge({28'b0, irq_en_q}, pwdata, pstrb);
 
-  // ---------------- FIFOs + engine ----------------
   logic          tx_push, tx_pop, tx_full, tx_empty;
   logic [7:0]    tx_rdata;
   logic [LW-1:0] tx_level;
@@ -83,7 +79,6 @@ module spi_apb #(
     .rx_valid(eng_rx_valid), .rx_data(eng_rx_data), .busy(eng_busy), .last(eng_last),
     .sclk(spi_sclk), .mosi(spi_mosi), .miso(spi_miso));
 
-  // ---------------- Status / interrupts ----------------
   logic clr_done, clr_ovr, ev_done, ev_ovr;
   assign clr_done = wr && (paddr == A_IRQ_ST) && pstrb[0] && pwdata[2];
   assign clr_ovr  = wr && (paddr == A_IRQ_ST) && pstrb[0] && pwdata[3];

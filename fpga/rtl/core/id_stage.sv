@@ -10,31 +10,25 @@ module id_stage
 ) (
   input  logic        clk,
   input  logic        rst_n,
-  // if_id
   input  logic        id_valid,
   input  logic [31:0] id_pc,
   input  logic [31:0] id_insn,
   input  logic        id_is_c,
   input  logic [31:0] id_pred_npc,
   input  logic        id_fault,
-  // register file
   output logic [4:0]  rs1_addr,
   output logic [4:0]  rs2_addr,
   input  logic [31:0] rs1_data,
   input  logic [31:0] rs2_data,
-  // prediction / redirect
   input  logic        bht_taken,
   output logic        redirect_req,
   output logic [31:0] redirect_target,
-  // hazard detection
   output logic        use_rs1,
   output logic        use_rs2,
-  // pipeline control
   input  logic        stall_ex,
   input  logic        flush_id_ex,
   input  logic [31:0] fwd_rs1,
   input  logic [31:0] fwd_rs2,
-  // id_ex register
   output logic        ex_valid,
   output logic [31:0] ex_pc,
   output logic [31:0] ex_insn,
@@ -65,12 +59,10 @@ module id_stage
   output logic        ex_is_fence_i
 );
 
-  // ---------------- Decompression ----------------
   logic [31:0] c_insn;
   logic        c_illegal;
   logic [31:0] insn32;
 
-  // Instantiated only with the C extension (id_is_c is always 0 otherwise).
   generate
   if (ENABLE_C) begin : g_cdec
     compressed_decoder u_cdec (
@@ -86,7 +78,6 @@ module id_stage
 
   assign insn32 = id_is_c ? c_insn : id_insn;
 
-  // ---------------- Decode ----------------
   logic        d_illegal, d_use_rs1, d_use_rs2, d_rd_we;
   logic [4:0]  d_rs1, d_rs2, d_rd;
   logic [3:0]  d_alu_op;
@@ -133,7 +124,6 @@ module id_stage
   assign rs1_addr = d_rs1;
   assign rs2_addr = d_rs2;
 
-  // ---------------- Exceptions (priority: fault > illegal > ecall/ebreak) ----
   logic        exc;
   logic [3:0]  exc_cause;
   logic [31:0] exc_tval;
@@ -164,7 +154,6 @@ module id_stage
   assign use_rs1 = id_valid && !exc && d_use_rs1;
   assign use_rs2 = id_valid && !exc && d_use_rs2;
 
-  // ---------------- ID redirect ----------------
   logic        redir;
   logic [31:0] pred_npc_new;
 
@@ -175,7 +164,6 @@ module id_stage
   assign redirect_req = redir && (id_pred_npc != redirect_target);
   assign pred_npc_new = redir ? redirect_target : id_pred_npc;
 
-  // ---------------- id_ex register ----------------
   logic nop;
   assign nop = exc;
 
@@ -212,8 +200,6 @@ module id_stage
     end else if (flush_id_ex) begin
       ex_valid      <= 1'b0;
     end else if (stall_ex) begin
-      // Hold, but keep operands up to date: producers in MEM/WB may retire
-      // while EX waits, so capture the forwarded values.
       ex_rs1_val    <= fwd_rs1;
       ex_rs2_val    <= fwd_rs2;
     end else begin

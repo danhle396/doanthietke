@@ -9,7 +9,6 @@ module ex_stage
 ) (
   input  logic        clk,
   input  logic        rst_n,
-  // id_ex
   input  logic        ex_valid,
   input  logic [31:0] ex_pc,
   input  logic [31:0] ex_insn,
@@ -37,14 +36,12 @@ module ex_stage
   input  logic        ex_is_csr,
   input  logic        ex_is_mret,
   input  logic        ex_is_fence_i,
-  // forwarding
   input  logic [1:0]  fwd_a,
   input  logic [1:0]  fwd_b,
   input  logic [31:0] mem_fwd_data,
   input  logic [31:0] wb_fwd_data,
   output logic [31:0] fwd_rs1,
   output logic [31:0] fwd_rs2,
-  // control
   output logic        mispredict,
   output logic [31:0] redirect_target,
   input  logic        ex_redirect,
@@ -54,14 +51,12 @@ module ex_stage
   input  logic        stall_ex,
   input  logic        stall_mem,
   input  logic        flush_ex_mem,
-  // predictor update
   output logic        bp_upd_bht,
   output logic        bp_upd_taken,
   output logic        bp_upd_btb_wr,
   output logic [31:0] bp_upd_target,
   output logic [1:0]  bp_upd_type,
   output logic        bp_upd_btb_inv,
-  // ex_mem register
   output logic        mem_valid,
   output logic [31:0] mem_pc,
   output logic [31:0] mem_insn,
@@ -84,7 +79,6 @@ module ex_stage
   output logic        mem_mispred
 );
 
-  // ---------------- Forwarding muxes ----------------
   always_comb begin
     case (fwd_a)
       2'd1:    fwd_rs1 = mem_fwd_data;
@@ -98,7 +92,6 @@ module ex_stage
     endcase
   end
 
-  // ---------------- ALU ----------------
   logic [31:0] opa, opb, alu_res;
 
   always_comb begin
@@ -117,7 +110,6 @@ module ex_stage
     .result(alu_res)
   );
 
-  // ---------------- Branch ----------------
   logic        taken;
   logic [31:0] target, link, actual_npc;
 
@@ -137,12 +129,9 @@ module ex_stage
     .actual_npc(actual_npc)
   );
 
-  // ---------------- MulDiv ----------------
   logic        md_ready;
   logic [31:0] md_res;
 
-  // Instantiated only with the M extension (ENABLE_M = 0 removes it entirely;
-  // M encodings are then illegal and ex_is_md is never set).
   generate
   if (ENABLE_M) begin : g_md
     muldiv u_md (
@@ -167,11 +156,10 @@ module ex_stage
 
   assign md_stall = ex_valid && ex_is_md && !md_ready;
 
-  // ---------------- Exceptions / misprediction ----------------
-  logic misalign;   // taken target not 4-byte aligned without C
+  logic misalign;
   logic exc_any;
   logic is_cti;
-  logic fire;       // instruction leaves EX this cycle and is not flushed
+  logic fire;
 
   assign is_cti   = ex_is_branch || ex_is_jal || ex_is_jalr;
   assign misalign = !ENABLE_C && ex_valid && !ex_exc && taken && target[1];
@@ -192,7 +180,6 @@ module ex_stage
   logic [31:0] result;
   assign result = ex_is_md ? md_res : ((ex_is_jal || ex_is_jalr) ? link : alu_res);
 
-  // ---------------- ex_mem register ----------------
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       mem_valid      <= 1'b0;

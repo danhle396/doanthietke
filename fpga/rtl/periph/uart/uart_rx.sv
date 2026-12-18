@@ -60,13 +60,13 @@ module uart_rx (
         R_START: begin
           if (tick) begin
             tick_q <= tick_q + 4'd1;
-            if (tick_q == 4'd7) begin      // middle of the start bit
+            if (tick_q == 4'd7) begin
               if (!rx_s) begin
                 state_q <= R_DATA;
                 tick_q  <= 4'd0;
                 bit_q   <= 3'd0;
               end else begin
-                state_q <= R_IDLE;          // false start
+                state_q <= R_IDLE;
               end
             end
           end
@@ -74,7 +74,7 @@ module uart_rx (
         R_DATA: begin
           if (tick) begin
             tick_q <= tick_q + 4'd1;
-            if (tick_q == 4'd15) begin     // middle of a data bit
+            if (tick_q == 4'd15) begin
               shift_q <= {rx_s, shift_q[7:1]};
               bit_q   <= bit_q + 3'd1;
               if (bit_q == 3'd7) state_q <= pen_q ? R_PARITY : R_STOP;
@@ -90,7 +90,7 @@ module uart_rx (
             end
           end
         end
-        default: begin  // R_STOP
+        default: begin
           if (tick) begin
             tick_q <= tick_q + 4'd1;
             if (tick_q == 4'd15) begin

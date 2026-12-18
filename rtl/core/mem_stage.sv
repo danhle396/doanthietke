@@ -6,7 +6,6 @@ module mem_stage
 (
   input  logic        clk,
   input  logic        rst_n,
-  // ex_mem
   input  logic        mem_valid,
   input  logic [31:0] mem_pc,
   input  logic [31:0] mem_insn,
@@ -27,7 +26,6 @@ module mem_stage
   input  logic        mem_is_branch,
   input  logic        mem_is_jump,
   input  logic        mem_mispred,
-  // data bus
   output logic        dbus_req,
   output logic        dbus_we,
   output logic [3:0]  dbus_be,
@@ -36,7 +34,6 @@ module mem_stage
   input  logic        dbus_ready,
   input  logic        dbus_err,
   input  logic [31:0] dbus_rdata,
-  // csr_file
   output logic        csr_access,
   output logic [11:0] csr_addr,
   output logic [1:0]  csr_op,
@@ -54,12 +51,10 @@ module mem_stage
   output logic [3:0]  trap_cause,
   output logic [31:0] trap_tval,
   output logic        mret,
-  // control
   output logic        redirect,
   output logic [31:0] redirect_target,
   output logic        bus_wait,
   input  logic        flush_mem_wb,
-  // mem_wb register
   output logic        wb_valid,
   output logic [31:0] wb_pc,
   output logic [31:0] wb_insn,
@@ -78,13 +73,11 @@ module mem_stage
   output logic        wb_instret_noinc
 );
 
-  // ---------------- Interrupt acceptance ----------------
   logic bus_started_q;
   logic take_irq;
 
   assign take_irq = irq_req && mem_valid && !mem_exc && !bus_started_q;
 
-  // ---------------- LSU ----------------
   logic        misaligned;
   logic [31:0] load_data;
   logic        lsu_valid;
@@ -116,14 +109,12 @@ module mem_stage
     else if (dbus_req)   bus_started_q <= 1'b1;
   end
 
-  // ---------------- CSR access ----------------
   assign csr_access  = mem_valid && mem_is_csr && !mem_exc;
   assign csr_addr    = mem_insn[31:20];
   assign csr_op      = mem_funct3[1:0];
   assign csr_wr      = (mem_funct3[1:0] == CSR_RW) || (mem_insn[19:15] != 5'd0);
   assign csr_operand = mem_opnd;
 
-  // ---------------- Exceptions ----------------
   logic        lsu_exc, acc_exc, exc;
   logic [3:0]  exc_cause;
   logic [31:0] exc_tval;
@@ -166,7 +157,6 @@ module mem_stage
     else                  redirect_target = mem_pc + (mem_is_c ? 32'd2 : 32'd4);
   end
 
-  // ---------------- Result ----------------
   logic [31:0] result;
   always_comb begin
     if (mem_is_load)     result = load_data;
@@ -183,7 +173,6 @@ module mem_stage
     endcase
   end
 
-  // ---------------- mem_wb register ----------------
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       wb_valid         <= 1'b0;

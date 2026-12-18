@@ -13,14 +13,12 @@ module rv_core
 ) (
   input  logic        clk,
   input  logic        rst_n,
-  // instruction bus (Wishbone master, read only)
   output logic        ibus_cyc_o,
   output logic        ibus_stb_o,
   output logic [31:0] ibus_adr_o,
   input  logic [31:0] ibus_dat_i,
   input  logic        ibus_ack_i,
   input  logic        ibus_err_i,
-  // data bus (Wishbone master)
   output logic        dbus_cyc_o,
   output logic        dbus_stb_o,
   output logic        dbus_we_o,
@@ -36,8 +34,6 @@ module rv_core
   input  logic [63:0] mtime
 );
 
-  // ---------------- Wishbone master ports ----------------
-  // Internal request/ready view used by IF and MEM.
   logic [31:0] ibus_addr;
   logic        dbus_req, dbus_we, dbus_ready, dbus_err;
   logic [3:0]  dbus_be;
@@ -57,13 +53,11 @@ module rv_core
   assign dbus_err   = dbus_err_i;
   assign dbus_rdata = dbus_dat_i;
 
-  // ---------------- Pipeline control ----------------
   logic stall_if, stall_id, stall_ex, stall_mem;
   logic flush_if_id, flush_id_ex, flush_ex_mem, flush_mem_wb;
   logic ex_redirect, id_redirect, mem_redirect, mem_trap;
   logic ev_load_use, ev_md_stall, ev_bus_wait;
 
-  // ---------------- IF / if_id ----------------
   logic [31:0] if_pc;
   logic        bp_if_taken, bp_if_btb_hit;
   logic [31:0] bp_if_target;
@@ -71,7 +65,6 @@ module rv_core
   logic [31:0] id_pc, id_insn, id_pred_npc;
   logic [31:0] ex_target, id_target, mem_target;
 
-  // ---------------- ID / id_ex ----------------
   logic [4:0]  rf_raddr1, rf_raddr2;
   logic [31:0] rf_rdata1, rf_rdata2;
   logic        bp_id_taken, id_redirect_req, id_use_rs1, id_use_rs2;
@@ -84,7 +77,6 @@ module rv_core
   logic        ex_is_branch, ex_is_jal, ex_is_jalr, ex_is_load, ex_is_store;
   logic        ex_is_md, ex_is_csr, ex_is_mret, ex_is_fence_i;
 
-  // ---------------- EX / ex_mem ----------------
   logic [1:0]  fwd_a, fwd_b;
   logic [31:0] fwd_rs1, fwd_rs2;
   logic        ex_mispredict, md_stall, md_busy;
@@ -99,7 +91,6 @@ module rv_core
   logic        mem_is_load, mem_is_store, mem_is_csr, mem_is_mret, mem_is_fence_i;
   logic        mem_is_branch, mem_is_jump, mem_mispred;
 
-  // ---------------- MEM / mem_wb ----------------
   logic        csr_access, csr_wr, csr_commit, csr_illegal;
   logic [11:0] csr_addr;
   logic [1:0]  csr_op;
@@ -117,14 +108,12 @@ module rv_core
   logic [1:0]  wb_mem_size;
   logic        wb_is_branch, wb_is_jump, wb_mispred, wb_instret_noinc;
 
-  // ---------------- WB ----------------
   logic        rf_we;
   logic [4:0]  rf_waddr;
   logic [31:0] rf_wdata;
   logic        retire, instret_inc;
   logic        ev_branch, ev_branch_miss, ev_jump, ev_jump_miss, ev_compressed;
 
-  // =========================================================================
   if_stage #(.RESET_PC(RESET_PC), .ENABLE_C(ENABLE_C)) u_if (
     .clk, .rst_n,
     .ibus_addr,
@@ -302,7 +291,6 @@ module rv_core
   );
 
   /* verilator lint_off UNUSEDSIGNAL */
-  // Observation-only signals (testbench / functional coverage).
   logic unused_obs;
   assign unused_obs = ^{retire, md_busy, bp_if_btb_hit, ex_rs2};
   /* verilator lint_on UNUSEDSIGNAL */

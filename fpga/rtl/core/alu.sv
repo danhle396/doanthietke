@@ -10,14 +10,12 @@ module alu
   output logic [31:0] result
 );
 
-  logic [32:0] diff;  // a - b with borrow, shared by SUB/SLT/SLTU
+  logic [32:0] diff;
   logic        lt_s;
   logic        lt_u;
 
   assign diff = {1'b0, a} - {1'b0, b};
 `ifdef COSIM_MUTANT
-  // Deliberate bug, only for the co-simulation demonstration (scripts/run_cosim.py):
-  // SLTU takes bit 31 of the difference instead of the borrow.
   assign lt_u = diff[31];
 `else
   assign lt_u = diff[32];

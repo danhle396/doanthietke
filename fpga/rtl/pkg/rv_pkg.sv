@@ -1,8 +1,6 @@
 /* verilator lint_off UNUSEDPARAM */
-// Shared constant library: not every constant is used by every module.
 package rv_pkg;
 
-  // ---------------- Major opcodes (insn[6:0]) ----------------
   localparam logic [6:0] OPC_LOAD     = 7'b0000011;
   localparam logic [6:0] OPC_MISC_MEM = 7'b0001111;
   localparam logic [6:0] OPC_OP_IMM   = 7'b0010011;
@@ -15,7 +13,6 @@ package rv_pkg;
   localparam logic [6:0] OPC_JAL      = 7'b1101111;
   localparam logic [6:0] OPC_SYSTEM   = 7'b1110011;
 
-  // ---------------- ALU operations ----------------
   localparam logic [3:0] ALU_ADD  = 4'd0;
   localparam logic [3:0] ALU_SUB  = 4'd1;
   localparam logic [3:0] ALU_SLL  = 4'd2;
@@ -27,20 +24,17 @@ package rv_pkg;
   localparam logic [3:0] ALU_OR   = 4'd8;
   localparam logic [3:0] ALU_AND  = 4'd9;
 
-  // ---------------- ALU operand A select ----------------
   localparam logic [1:0] OPA_RS1  = 2'd0;
   localparam logic [1:0] OPA_PC   = 2'd1;
   localparam logic [1:0] OPA_ZERO = 2'd2;
 
-  // ---------------- Immediate formats ----------------
   localparam logic [2:0] IMM_I = 3'd0;
   localparam logic [2:0] IMM_S = 3'd1;
   localparam logic [2:0] IMM_B = 3'd2;
   localparam logic [2:0] IMM_U = 3'd3;
   localparam logic [2:0] IMM_J = 3'd4;
-  localparam logic [2:0] IMM_Z = 3'd5;  // CSR: imm = csr address, uimm in rs1 field
+  localparam logic [2:0] IMM_Z = 3'd5;
 
-  // ---------------- Branch funct3 ----------------
   localparam logic [2:0] F3_BEQ  = 3'b000;
   localparam logic [2:0] F3_BNE  = 3'b001;
   localparam logic [2:0] F3_BLT  = 3'b100;
@@ -48,12 +42,10 @@ package rv_pkg;
   localparam logic [2:0] F3_BLTU = 3'b110;
   localparam logic [2:0] F3_BGEU = 3'b111;
 
-  // ---------------- Load/store size (funct3[1:0]) ----------------
   localparam logic [1:0] SZ_B = 2'b00;
   localparam logic [1:0] SZ_H = 2'b01;
   localparam logic [1:0] SZ_W = 2'b10;
 
-  // ---------------- M extension funct3 ----------------
   localparam logic [2:0] MD_MUL    = 3'b000;
   localparam logic [2:0] MD_MULH   = 3'b001;
   localparam logic [2:0] MD_MULHSU = 3'b010;
@@ -63,12 +55,10 @@ package rv_pkg;
   localparam logic [2:0] MD_REM    = 3'b110;
   localparam logic [2:0] MD_REMU   = 3'b111;
 
-  // ---------------- CSR op (funct3[1:0]) ----------------
   localparam logic [1:0] CSR_RW = 2'b01;
   localparam logic [1:0] CSR_RS = 2'b10;
   localparam logic [1:0] CSR_RC = 2'b11;
 
-  // ---------------- CSR addresses ----------------
   localparam logic [11:0] CSR_MSTATUS       = 12'h300;
   localparam logic [11:0] CSR_MISA          = 12'h301;
   localparam logic [11:0] CSR_MIE           = 12'h304;
@@ -102,7 +92,6 @@ package rv_pkg;
   localparam logic [11:0] CSR_MHARTID       = 12'hF14;
   localparam logic [11:0] CSR_MCONFIGPTR    = 12'hF15;
 
-  // ---------------- Exception causes ----------------
   localparam logic [3:0] EXC_INSN_MISALIGNED  = 4'd0;
   localparam logic [3:0] EXC_INSN_ACCESS      = 4'd1;
   localparam logic [3:0] EXC_ILLEGAL          = 4'd2;
@@ -113,12 +102,10 @@ package rv_pkg;
   localparam logic [3:0] EXC_STORE_ACCESS     = 4'd7;
   localparam logic [3:0] EXC_ECALL_M          = 4'd11;
 
-  // Interrupt cause numbers (mcause = {1'b1, 27'b0, cause})
   localparam logic [3:0] IRQ_MSI = 4'd3;
   localparam logic [3:0] IRQ_MTI = 4'd7;
   localparam logic [3:0] IRQ_MEI = 4'd11;
 
-  // ---------------- Branch target buffer entry types ----------------
   localparam logic [1:0] BT_BRANCH = 2'd0;
   localparam logic [1:0] BT_JAL    = 2'd1;
   localparam logic [1:0] BT_JALR   = 2'd2;

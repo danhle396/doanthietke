@@ -32,7 +32,6 @@ module branch_predictor
     assign if_btb_hit     = 1'b0;
     assign id_bht_taken   = 1'b0;
     /* verilator lint_off UNUSEDSIGNAL */
-    // Static not-taken: update interface intentionally unused.
     logic unused_s;
     assign unused_s = ^{clk, rst_n, if_pc, id_pc, upd_pc, upd_bht, upd_taken, upd_btb_wr,
                       upd_target, upd_type, upd_btb_inv};
@@ -50,7 +49,6 @@ module branch_predictor
     assign if_pred_target = 32'b0;
     assign if_btb_hit     = 1'b0;
     /* verilator lint_off UNUSEDSIGNAL */
-    // No BTB in mode 1.
     logic unused_b;
     assign unused_b = ^{if_pc, upd_btb_wr, upd_target, upd_type, upd_btb_inv};
     /* verilator lint_on UNUSEDSIGNAL */
@@ -83,7 +81,6 @@ module branch_predictor
     assign if_pred_taken = hit && ((btype != BT_BRANCH) || bht_taken);
     assign id_bht_taken  = 1'b0;
     /* verilator lint_off UNUSEDSIGNAL */
-    // ID lookup only used in mode 1.
     logic unused_i;
     assign unused_i = ^id_pc;
     /* verilator lint_on UNUSEDSIGNAL */

@@ -31,7 +31,7 @@ module timer64_apb (
     for (int b = 0; b < 4; b++) if (strb[b]) merge[b*8 +: 8] = nw[b*8 +: 8];
   endfunction
 
-  logic [31:0] bmask;   // PSTRB expanded to bits
+  logic [31:0] bmask;
   assign bmask = {{8{pstrb[3]}}, {8{pstrb[2]}}, {8{pstrb[1]}}, {8{pstrb[0]}}};
 
   logic [63:0] mtime_q, cmp_q;
@@ -40,7 +40,6 @@ module timer64_apb (
   logic        tick;
 
   /* verilator lint_off UNUSEDSIGNAL */
-  // Full-width merged write values; only the implemented bits are stored.
   logic [31:0] ctrl_w, msip_w;
   /* verilator lint_on UNUSEDSIGNAL */
   assign ctrl_w = merge({16'b0, prescale_q, 7'b0, en_q}, pwdata, pstrb);

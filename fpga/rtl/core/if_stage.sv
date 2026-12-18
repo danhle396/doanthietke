@@ -4,27 +4,22 @@ module if_stage #(
 ) (
   input  logic        clk,
   input  logic        rst_n,
-  // instruction bus
   output logic [31:0] ibus_addr,
   input  logic [31:0] ibus_rdata,
   input  logic        ibus_ack,
   input  logic        ibus_err,
-  // prediction
   output logic [31:0] pc,
   input  logic        bp_taken,
   input  logic [31:0] bp_target,
-  // redirects
   input  logic        mem_redirect,
   input  logic [31:0] mem_target,
   input  logic        ex_redirect,
   input  logic [31:0] ex_target,
   input  logic        id_redirect,
   input  logic [31:0] id_target,
-  // pipeline control
   input  logic        stall_if,
   input  logic        stall_id,
   input  logic        flush_if_id,
-  // if_id register
   output logic        id_valid,
   output logic [31:0] id_pc,
   output logic [31:0] id_insn,

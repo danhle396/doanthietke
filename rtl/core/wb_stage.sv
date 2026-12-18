@@ -41,7 +41,6 @@ module wb_stage (
   assign ev_compressed  = wb_valid && wb_is_c;
 
 `ifndef SYNTHESIS
-  // ---------------- Commit log (simulation only) ----------------
   integer commit_fd = 0;
   string  commit_file;
 
@@ -77,9 +76,6 @@ module wb_stage (
 `endif
 
 `ifdef COSIM
-  // ---------------- Co-simulation hook (cosim/cosim_main.cpp) ----------------
-  // Every retired instruction is passed to the C++ harness, which compares it
-  // with the next instruction committed by Spike (lock-step while running).
   import "DPI-C" function void cosim_commit(
     input int pc, input int insn, input bit is_c, input bit rd_we, input int rd, input int rd_val,
     input bit is_load, input bit is_store, input int addr, input int st_data, input int size);

@@ -1,16 +1,16 @@
 module key_cmd #(
-  parameter int BIT_CYCLES = 208       // 16 x (BAUD_DIV + 1), BAUD_DIV = 12
+  parameter int BIT_CYCLES = 208
 ) (
   input  logic       clk,
   input  logic       rst_n,
-  input  logic [3:1] key_n,            // KEY[3:1], active low
-  output logic       tx                // to the SoC uart_rx, idle 1
+  input  logic [3:1] key_n,
+  output logic       tx
 );
 
   localparam int BIT_M1_I = BIT_CYCLES - 1;
   localparam logic [15:0] BIT_M1 = BIT_M1_I[15:0];
 
-  logic [3:1] k0_q, k1_q, k2_q;        // two-flop sync + previous value
+  logic [3:1] k0_q, k1_q, k2_q;
   logic [3:1] press;
 
   always_ff @(posedge clk or negedge rst_n) begin
@@ -24,10 +24,9 @@ module key_cmd #(
       k2_q <= k1_q;
     end
   end
-  assign press = k2_q & ~k1_q;         // 1 -> 0
+  assign press = k2_q & ~k1_q;
 
-  // two characters: the command letter, then '\n'
-  logic        second_q;               // sending '\n'
+  logic        second_q;
   logic [9:0]  sh_q;
   logic [3:0]  bits_q;
   logic [15:0] cnt_q;

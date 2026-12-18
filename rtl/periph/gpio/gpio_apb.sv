@@ -28,9 +28,7 @@ module gpio_apb #(
   assign pready  = 1'b1;
   assign pslverr = psel && penable && !valid_off;
 
-  // PSTRB expanded to bits (registers are at most 16 bits wide)
   /* verilator lint_off UNUSEDSIGNAL */
-  // Only the low N bits of the bus word / strobe mask are used.
   logic [31:0]  bmask32;
   logic [31:0]  pwdata_u;
   /* verilator lint_on UNUSEDSIGNAL */
@@ -58,7 +56,6 @@ module gpio_apb #(
     end
   end
 
-  // edge events (enabled once the synchronizer and prev_q hold real samples)
   always_comb begin
     for (int i = 0; i < N; i++)
       ev[i] = (prime_q == 2'd3) && (type_q[i] ? (prev_q[i] && !in_q[i]) : (!prev_q[i] && in_q[i]));

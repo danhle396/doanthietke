@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Bài giảng trực quan: SoC RISC-V</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1420;color:#e8ecf5;font-family:Segoe UI,Arial,sans-serif;display:flex;flex-direction:column;height:100vh}
+#top{display:flex;gap:8px;padding:8px 12px;background:#161c2c;align-items:center}
+.tab{padding:7px 14px;border-radius:8px;background:#232b42;cursor:pointer;font-size:14px}
+.tab.on{background:#3b6cff}
+#stage{flex:1;min-height:0;display:flex;padding:6px 12px;gap:12px}
+#view{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+#view svg{width:100%;height:100%}
+#side{width:270px;background:#161c2c;border-radius:10px;padding:12px;font-size:13px;overflow:auto}
+#side h4{margin:0 0 8px;color:#8fb0ff;font-size:13px}
+.sg{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #232b42;font-family:Consolas,monospace}
+.sg b{color:#ffd166}
+#cap{background:#161c2c;margin:0 12px;border-radius:10px;padding:12px 18px;min-height:96px}
+#cap h2{margin:0 0 4px;font-size:20px;color:#7fe0a0}
+#cap p{margin:0;font-size:19px;line-height:1.4}
+#ctl{display:flex;gap:10px;align-items:center;padding:10px 12px}
+button{background:#3b6cff;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer}
+button.g{background:#2a3350}
+#bar{flex:1;height:6px;background:#232b42;border-radius:3px}
+#bar i{display:block;height:100%;background:#3b6cff;border-radius:3px;width:0}
+.blk rect{fill:#1d2640;stroke:#3a4a78;stroke-width:2;transition:.4s}
+.blk text{fill:#aab6d8;font-size:15px;transition:.4s;text-anchor:middle}
+.blk.on rect{fill:#2b4bb8;stroke:#ffd166;stroke-width:4}
+.blk.on text{fill:#fff}
+.wire{fill:none;stroke:#3a4a78;stroke-width:3}
+.wire.on{stroke:#ffd166;stroke-width:5}
+.lbl{fill:#6f7ca5;font-size:13px}
+table{border-collapse:collapse;font-family:Consolas,monospace;font-size:15px}
+td,th{border:1px solid #2a3350;padding:6px 8px;text-align:center;min-width:54px}
+th{color:#8fb0ff}th.cur{background:#3b4a7a;color:#fff}
+td.l{text-align:left;min-width:170px;color:#cfd8f5}
+td.IF{background:#2f6fd0}td.ID{background:#7a49c4}td.EX{background:#d08a1f}td.MEM{background:#1f9d7a}td.WB{background:#5a6a8a}
+td.st{background:#e0b020;color:#000}td.fl{background:#c0392b}
+td.cur{outline:3px solid #fff}
+</style></head><body>
+<div id="top"></div>
+<div id="stage"><div id="view"></div><div id="side"><h4>TÍN HIỆU THẬT TRONG RTL</h4><div id="sig"></div></div></div>
+<div id="cap"><h2 id="ct"></h2><p id="cx"></p></div>
+<div id="ctl">
+<button id="pp">⏸ Tạm dừng</button><button class="g" id="pv">◀ Lùi</button><button class="g" id="nx">Tiếp ▶</button>
+<button class="g" id="rs">⟲ Từ đầu</button>
+<div id="bar"><i></i></div>
+<span style="font-size:13px">Tốc độ</span><input id="spd" type="range" min="0.5" max="2" step="0.25" value="1">
+</div>
+<script>
+const NS="http://www.w3.org/2000/svg";
+const $=id=>document.getElementById(id);
+let S=0,I=0,playing=true,timer=null,speed=1,raf=null;
+const BASE=6500;
+
+/* ---------- Cảnh 1: sơ đồ SoC ---------- */
+const blocks={
+ core:[40,170,200,230,"CPU rv_core","pipeline 5 tầng"],
+ ram:[420,30,200,100,"RAM 128KB","0x8000_0000"],
+ xbar:[330,230,110,120,"dbus_xbar","giải mã địa chỉ"],
+ apb:[500,230,120,120,"apb_bridge","Wishbone→APB"],
+ uart:[760,50,150,64,"UART","slot 0 · 0x1000_0000"],
+ spi:[760,140,150,64,"SPI","slot 1 · 0x1000_1000"],
+ tmr:[760,230,150,64,"TIMER64","slot 2"],
+ gpio:[760,320,150,64,"GPIO","slot 3"],
+ intc:[760,410,150,64,"INTC","slot 4"],
+ pc:[960,50,120,64,"Máy tính","terminal"]
+};
+const wires={
+ ibus:"M140 170 V80 H420",
+ dbus:"M240 300 H330",
+ toram:"M385 230 V160 H470 V130",
+ toapb:"M440 290 H500",
+ slv:"M620 290 H690 V82 H760",
+ tx:"M910 82 H960"
+};
+const sc1=[
+ {t:"1 · Chương trình C muốn in chữ 'H'",x:"Firmware gọi uart_putc('H'). Trình biên dịch đổi nó thành đúng 1 lệnh máy: sw a0, 0(t0). Trong đó t0 = 0x10000000 (địa chỉ UART), a0 = 0x48 (mã ký tự 'H').",
+  on:["core"],path:null,sig:[["lệnh","sw a0,0(t0)"],["t0","0x10000000"],["a0","0x48 'H'"]]},
+ {t:"2 · Bước IF: lấy lệnh từ RAM",x:"Tầng IF đưa PC (0x8000_xxxx) lên bus lệnh ibus. RAM là nơi chứa cả chương trình lẫn dữ liệu, nó trả lại 32 bit lệnh ngay trong chu kỳ đó.",
+  on:["core","ram"],wire:"ibus",path:"ibus",pk:"lệnh",sig:[["ibus_adr","0x8000_0140"],["ibus_stb","1"],["ibus_ack","1"]]},
+ {t:"3 · ID và EX: giải mã rồi tính địa chỉ",x:"Bên trong CPU, lệnh được giải mã (đây là lệnh store). Tầng EX cộng t0 + 0 để ra địa chỉ đích 0x1000_0000. Chưa có gì rời khỏi CPU cả.",
+  on:["core"],path:null,sig:[["ALU","t0 + imm"],["kết quả","0x1000_0000"],["wdata","0x48"]]},
+ {t:"4 · Bước MEM: CPU phát yêu cầu ghi ra bus dữ liệu",x:"Tầng MEM bật dbus_cyc, dbus_stb, dbus_we = 1, đặt địa chỉ 0x1000_0000 và dữ liệu 0x48 lên dbus (chuẩn Wishbone).",
+  on:["core","xbar"],wire:"dbus",path:"dbus",pk:"0x48",sig:[["dbus_cyc/stb","1"],["dbus_we","1 (ghi)"],["dbus_adr","0x1000_0000"],["dbus_dat","0x48"]]},
+ {t:"5 · dbus_xbar: địa chỉ này đi đâu?",x:"Xbar so địa chỉ. 0x1000_0000 KHÔNG nằm trong 0x8000_0000.. (RAM) nên không vào RAM. Nó nằm trong 0x1000_0000..0x1000_FFFF nên được chuyển cho cầu APB. Ngoài hai vùng này thì báo lỗi.",
+  on:["xbar","apb"],wire:"toapb",path:"toapb",pk:"0x48",sig:[["in_ram","0"],["in_apb","1"],["apb_cyc_o","1"]]},
+ {t:"6 · apb_bridge: chọn đúng ngoại vi",x:"Cầu đổi giao thức Wishbone thành APB. Chu kỳ 1: chốt địa chỉ. Nó lấy 4 bit addr[15:12] = 0 làm số slot, nên chỉ bật psel[0] = UART.",
+  on:["apb"],path:null,sig:[["state","IDLE → SETUP"],["slot","addr[15:12] = 0"],["psel","0000…0001"]]},
+ {t:"7 · APB ACCESS: UART nhận lệnh ghi",x:"Chu kỳ 3: penable = 1, pwrite = 1. UART thấy địa chỉ offset 0x00 (thanh ghi DATA), nên đẩy 0x48 vào hàng đợi phát (TX FIFO).",
+  on:["apb","uart"],wire:"slv",path:"slv",pk:"0x48",sig:[["psel[0]","1"],["penable","1"],["paddr","0x000 (DATA)"],["tx_push","1"],["pready","1"]]},
+ {t:"8 · Báo xong, CPU đi tiếp",x:"UART trả pready = 1, cầu trả wb_ack. Cả quá trình ghi mất đúng 3 chu kỳ clock (đã đo: 3.00 chu kỳ/lần truy cập). CPU không phải chờ ký tự gửi xong, vì FIFO giữ hộ.",
+  on:["uart","apb","core"],path:null,sig:[["wb_ack","1"],["tốn","3 chu kỳ"],["TX FIFO","[0x48]"]]},
+ {t:"9 · UART tự phát ra chân TX",x:"Bộ phát uart_tx lấy 0x48 ra khỏi FIFO và đẩy từng bit ra dây uart_tx theo tốc độ baud. Xem Cảnh 3 để thấy từng bit.",
+  on:["uart"],path:null,sig:[["data_pop","1"],["uart_tx","start,0,0,0,1,0,0,1,0,stop"]]},
+ {t:"10 · Ra board và hiện lên máy tính",x:"Dây uart_tx là chân UART_TXD của board DE2. Cầu JTAG (jtag_uart_bridge) cũng chép lại byte đó qua cáp USB-Blaster, nên máy tính hiện chữ H.",
+  on:["uart","pc"],wire:"tx",path:"tx",pk:"'H'",sig:[["UART_TXD","→ board DE2"],["JTAG","→ terminal"],["hiển thị","H"]]}
+];
+function build1(v){
+ let s=`<svg viewBox="0 0 1100 520">`;
+ for(const k in wires)s+=`<path id="w_${k}" class="wire" d="${wires[k]}"/>`;
+ s+=`<path class="wire" d="M690 82V442M690 172H760M690 262H760M690 352H760M690 442H760" />`;
+ s+=`<text class="lbl" x="150" y="62">ibus</text><text class="lbl" x="255" y="290">dbus</text><text class="lbl" x="640" y="280">APB</text>`;
+ for(const k in blocks){const[b,y,w,h,n,sub]=blocks[k];
+  s+=`<g class="blk" id="b_${k}"><rect x="${b}" y="${y}" width="${w}" height="${h}" rx="10"/><text x="${b+w/2}" y="${y+h/2-2}" font-weight="700">${n}</text><text x="${b+w/2}" y="${y+h/2+18}" style="font-size:12px">${sub}</text></g>`}
+ s+=`<g id="pkt" style="display:none"><circle r="13" fill="#ff5d73" stroke="#fff" stroke-width="2"/><text id="pkl" y="-20" fill="#fff" font-size="15" text-anchor="middle" font-weight="700"></text></g></svg>`;
+ v.innerHTML=s;
+}
+function enter1(i){
+ const st=sc1[i];
+ for(const k in blocks)$("b_"+k).classList.toggle("on",st.on.includes(k));
+ for(const k in wires)$("w_"+k).classList.toggle("on",k===st.wire);
+ const p=$("pkt");cancelAnimationFrame(raf);
+ if(st.path){const path=$("w_"+st.path),L=path.getTotalLength();p.style.display="";$("pkl").textContent=st.pk;
+  const t0=performance.now(),D=2600/speed;
+  const f=n=>{const u=Math.min(1,(n-t0)/D),pt=path.getPointAtLength(L*u);p.setAttribute("transform",`translate(${pt.x},${pt.y})`);if(u<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+ else p.style.display="none";
+}
+
+/* ---------- Cảnh 2: pipeline theo chu kỳ ---------- */
+const rows=[["lw  x5,0(x1)",{1:"IF",2:"ID",3:"EX",4:"MEM",5:"WB"}],
+["add x6,x5,x2",{2:"IF",3:"ID",4:"ID*",5:"EX",6:"MEM",7:"WB"}],
+["sub x7,x6,x3",{3:"IF",4:"IF*",5:"ID",6:"EX",7:"MEM",8:"WB"}],
+["beq x7,x0,L",{5:"IF",6:"ID",7:"EX",8:"MEM",9:"WB"}],
+["addi (sai đường)",{6:"IF",7:"ID✗"}],
+["addi (sai đường)",{7:"IF✗"}],
+["L: (lệnh đích)",{8:"IF",9:"ID",10:"EX"}]];
+const sc2=[
+ ["Chu kỳ 1 · Dây chuyền bắt đầu","Giống dây chuyền nhà máy: mỗi chu kỳ mỗi tầng làm 1 lệnh khác nhau. lw đang ở IF, được lấy từ RAM.",[["PC","0x8000_0200"],["tầng IF","lw"]]],
+ ["Chu kỳ 2 · Lệnh chạy dồn","lw sang ID đọc thanh ghi x1. Đồng thời add vào IF. Hai lệnh cùng chạy, nên về lý tưởng CPI = 1.",[["tầng IF","add"],["tầng ID","lw"]]],
+ ["Chu kỳ 3 · Rắc rối sắp đến","lw ở EX tính địa chỉ. add ở ID đang cần x5, nhưng x5 là dữ liệu lw chưa đọc xong từ RAM!",[["id_use_rs1","1"],["ex_is_load","1"],["id_rs1==ex_rd","x5 = x5"]]],
+ ["Chu kỳ 4 · Hazard: phải chờ (ô vàng)","hazard_unit phát hiện load-use. add và sub bị giữ lại 1 chu kỳ (dấu *), một bong bóng chèn vào EX. Đây là 1 chu kỳ lãng phí.",[["load_use","1"],["stall_id","1"],["stall_if","1"],["flush_id_ex","1"]]],
+ ["Chu kỳ 5 · Forwarding lần 1","Dữ liệu lw đã có. add vào EX và lấy x5 thẳng từ tầng WB (forward) thay vì chờ ghi vào regfile.",[["fwd_a","từ WB"],["wb_result","dữ liệu của lw"]]],
+ ["Chu kỳ 6 · Forwarding lần 2","sub cần x6 mà add vừa tính xong và đang ở MEM. forward_unit chuyển kết quả đi tắt MEM → EX, không mất chu kỳ nào. Cùng lúc, bộ dự đoán đoán beq 'không nhảy' nên cứ lấy 2 lệnh kế tiếp.",[["fwd_a","từ MEM"],["BP đoán","không nhảy"]]],
+ ["Chu kỳ 7 · Đoán SAI! (ô đỏ)","beq ở EX so sánh x7 với 0: thực tế PHẢI NHẢY. ex_mispredict = 1: 2 lệnh đã lấy nhầm bị xoá (flush), PC được nạp địa chỉ đích L.",[["ex_mispredict","1"],["ex_redirect","1"],["flush_if_id","1"],["flush_id_ex","1"]]],
+ ["Chu kỳ 8 · Lấy lệnh đích","Lệnh đích L được lấy. Việc đoán sai tốn 2 chu kỳ. Đồng thời EX ghi vào BHT/BTB: 'lệnh này hay nhảy'.",[["bp_upd_bht","1"],["bp_upd_btb_wr","1"],["phạt","2 chu kỳ"]]],
+ ["Chu kỳ 9 · Chạy lại bình thường","Dây chuyền đầy trở lại. Lần sau gặp lại beq này, BTB sẽ đoán đúng ngay ở IF và không mất chu kỳ nào.",[["BP_MODE 2","BHT + BTB ở IF"]]],
+ ["Tổng kết","7 lệnh trong 10 chu kỳ vì có 1 stall + 1 lần đoán sai. Chạy benchmark thật CPI chỉ khoảng 1.0–1.25 nhờ forwarding và bộ dự đoán.",[["CPI thật","1.0 – 1.25"],["Dhrystone","0.853 DMIPS/MHz"]]]
+];
+function build2(v){v.innerHTML=`<div id="tbl"></div>`}
+function enter2(i){
+ const c=i+1;let h="<table><tr><th>Lệnh</th>";
+ for(let k=1;k<=10;k++)h+=`<th class="${k===c?"cur":""}">${k}</th>`;
+ h+="</tr>";
+ for(const[n,m]of rows){h+=`<tr><td class="l">${n}</td>`;
+  for(let k=1;k<=10;k++){const s=m[k];
+   if(s&&k<=c){const base=s.replace(/[*✗]/g,"");const cls=s.includes("*")?"st":s.includes("✗")?"fl":base;
+    h+=`<td class="${cls} ${k===c?"cur":""}">${s}</td>`}else h+="<td></td>"}
+  h+="</tr>"}
+ h+=`</table><p style="font-size:14px;color:#aab6d8;margin-top:14px">Xanh dương IF · Tím ID · Cam EX · Xanh lá MEM · Xám WB · <span style="color:#e0b020">Vàng</span> = chờ (stall) · <span style="color:#e05a4a">Đỏ</span> = bị xoá (flush)</p>`;
+ $("tbl").innerHTML=h;
+}
+
+/* ---------- Cảnh 3: khung UART ---------- */
+const bits=[["rảnh",1],["START",0],["D0",0],["D1",0],["D2",0],["D3",1],["D4",0],["D5",0],["D6",1],["D7",0],["STOP",1]];
+const sc3=[
+ ["Đường dây đang rảnh","Dây UART khi không truyền luôn ở mức cao (1). Ta sẽ gửi chữ 'H' = 0x48 = 0100 1000 (nhị phân).",[["byte","0x48"],["nhị phân","01001000"]]],
+ ["Bit START = 0","Bên phát kéo dây xuống 0 trong 1 bit. Bên thu thấy cạnh xuống này nên biết 'sắp có dữ liệu', và bắt đầu đếm thời gian.",[["uart_tx","0"]]],
+ ["D0 = 0","Bit thấp nhất (LSB) đi ĐẦU TIÊN. 0x48 có bit0 = 0.",[["bit","0"]]],
+ ["D1 = 0","Tiếp theo bit1 = 0.",[["bit","0"]]],
+ ["D2 = 0","bit2 = 0.",[["bit","0"]]],
+ ["D3 = 1","bit3 = 1. Đây là bit 1 đầu tiên của 0x48.",[["bit","1"]]],
+ ["D4 = 0","bit4 = 0.",[["bit","0"]]],
+ ["D5 = 0","bit5 = 0.",[["bit","0"]]],
+ ["D6 = 1","bit6 = 1. 0x48 = 64 + 8 nên chỉ có bit3 và bit6 bằng 1.",[["bit","1"]]],
+ ["D7 = 0","bit cao nhất (MSB) = 0, byte đã đủ 8 bit.",[["bit","0"]]],
+ ["Bit STOP = 1","Dây trở về mức cao: kết thúc khung, bên thu ghi byte vào RX FIFO. Mỗi bit dài 16 × (BAUD_DIV+1) chu kỳ clock; ở 115200 baud, 24 MHz thì BAUD_DIV = 12.",[["khung","8N1 = 10 bit"],["thời gian","≈ 87 µs/ký tự"]]]
+];
+function build3(v){
+ const W=80;let p="M10 80";let s=`<svg viewBox="0 0 1000 340"><g id="wf"></g><rect id="cur" x="10" y="20" width="${W}" height="230" fill="#ffd16622" stroke="#ffd166" stroke-width="3"/>`;
+ let y=bits[0][1]?80:200,x=10,d=`M${x} ${y}`;
+ bits.forEach((b,k)=>{const ny=b[1]?80:200;d+=` V${ny} H${x+W}`;x+=W;
+  s+=`<text x="${10+k*W+W/2}" y="285" fill="#aab6d8" font-size="16" text-anchor="middle">${b[0]}</text><text x="${10+k*W+W/2}" y="315" fill="#ffd166" font-size="22" text-anchor="middle" font-weight="700" id="bv${k}"></text>`});
+ s+=`<path d="${d}" fill="none" stroke="#7fe0a0" stroke-width="5"/><text x="12" y="14" fill="#6f7ca5" font-size="13">1 (cao)</text><text x="12" y="248" fill="#6f7ca5" font-size="13">0 (thấp)</text></svg>`;
+ v.innerHTML=s;
+}
+function enter3(i){$("cur").setAttribute("x",10+i*80);
+ bits.forEach((b,k)=>$("bv"+k).textContent=k<=i?b[1]:"")}
+
+/* ---------- Engine ---------- */
+const scenes=[
+ {name:"① Dữ liệu từ CPU ra chân UART",n:sc1.length,b:build1,e:enter1,info:i=>[sc1[i].t,sc1[i].x,sc1[i].sig]},
+ {name:"② Pipeline 5 tầng, stall, forward, đoán sai",n:sc2.length,b:build2,e:enter2,info:i=>sc2[i]},
+ {name:"③ Một ký tự đi trên dây UART",n:sc3.length,b:build3,e:enter3,info:i=>sc3[i]}
+];
+function load(s){S=s;I=0;document.querySelectorAll(".tab").forEach((t,k)=>t.classList.toggle("on",k===s));scenes[s].b($("view"));go(0)}
+function go(i){
+ clearTimeout(timer);const sc=scenes[S];I=Math.max(0,Math.min(sc.n-1,i));
+ const[t,x,sig]=sc.info(I);$("ct").textContent=t;$("cx").textContent=x;
+ $("sig").innerHTML=sig.map(a=>`<div class="sg"><span>${a[0]}</span><b>${a[1]}</b></div>`).join("");
+ sc.e(I);$("bar").firstChild.style.width=((I+1)/sc.n*100)+"%";
+ if(playing){timer=setTimeout(()=>{if(I<sc.n-1)go(I+1);else if(S<scenes.length-1)load(S+1);else{playing=false;$("pp").textContent="▶ Phát lại"}},BASE/speed)}
+}
+scenes.forEach((s,k)=>{const d=document.createElement("div");d.className="tab";d.textContent=s.name;d.onclick=()=>load(k);$("top").appendChild(d)});
+$("pp").onclick=()=>{playing=!playing;$("pp").textContent=playing?"⏸ Tạm dừng":"▶ Phát";if(playing&&I>=scenes[S].n-1&&S===scenes.length-1){load(0)}else go(I)};
+$("nx").onclick=()=>go(I+1);$("pv").onclick=()=>go(I-1);$("rs").onclick=()=>load(S);
+$("spd").oninput=e=>{speed=+e.target.value;go(I)};
+load(0);
+</script></body></html>

@@ -15,12 +15,12 @@ module uart_tx (
 
   typedef enum logic [2:0] {T_IDLE, T_START, T_DATA, T_PARITY, T_STOP} state_e;
   state_e     state_q;
-  logic [3:0] tick_q;     // ticks within the current bit
-  logic [2:0] bit_q;      // data bit index / stop bit index
+  logic [3:0] tick_q;
+  logic [2:0] bit_q;
   logic [7:0] shift_q;
-  logic       par_q;      // running parity of the data bits
+  logic       par_q;
   logic       pen_q, podd_q, stop2_q;
-  logic [15:0] pre_q;     // clock prescaler -> one tick per (baud_div + 1) clocks
+  logic [15:0] pre_q;
   logic       tick16;
 
   assign tick16 = (pre_q == baud_div);
@@ -53,13 +53,13 @@ module uart_tx (
             podd_q  <= parity_odd;
             stop2_q <= stop2;
             tick_q  <= 4'd0;
-            tx      <= 1'b0;  // start bit
+            tx      <= 1'b0;
           end
         end
         default: begin
           if (tick16) begin
             tick_q <= tick_q + 4'd1;
-            if (tick_q == 4'd15) begin  // end of the current bit
+            if (tick_q == 4'd15) begin
               case (state_q)
                 T_START: begin
                   state_q <= T_DATA;
@@ -72,7 +72,7 @@ module uart_tx (
                   if (bit_q == 3'd7) begin
                     if (pen_q) begin
                       state_q <= T_PARITY;
-                      tx      <= par_q ^ podd_q;  // even: total ones even
+                      tx      <= par_q ^ podd_q;
                     end else begin
                       state_q <= T_STOP;
                       bit_q   <= 3'd0;
@@ -90,7 +90,7 @@ module uart_tx (
                   bit_q   <= 3'd0;
                   tx      <= 1'b1;
                 end
-                default: begin  // T_STOP
+                default: begin
                   if (stop2_q && bit_q == 3'd0) begin
                     bit_q <= 3'd1;
                   end else begin

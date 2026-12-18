@@ -12,7 +12,6 @@ module regfile #(
   output logic [31:0] rdata2
 );
 
-  // packed view of the 31 registers (entry 0 = constant 0)
   logic [31:0][31:0] regs;
 
   assign regs[0] = 32'b0;

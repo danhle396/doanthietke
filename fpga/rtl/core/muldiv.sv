@@ -17,11 +17,10 @@ module muldiv
   output logic        busy
 );
 
-  // ---------------- Multiplier ----------------
   logic               a_sign, b_sign;
   logic signed [32:0] a_ext, b_ext;
   /* verilator lint_off UNUSEDSIGNAL */
-  logic signed [65:0] prod;  // 33x33 product, bits [65:64] are sign extension
+  logic signed [65:0] prod;
   /* verilator lint_on UNUSEDSIGNAL */
   logic [31:0]        mul_res;
 
@@ -29,14 +28,9 @@ module muldiv
   assign b_sign = (op == MD_MULH);
   assign a_ext  = {a_sign & a[31], a};
   assign b_ext  = {b_sign & b[31], b};
-  // Plain signed operands and a 66-bit signed target: the product is sized by
-  // the assignment context (IEEE 1364 rule) in every tool. A size cast of the
-  // product, 66'(x * y), is read by Quartus II 13.0 as a 33-bit product that is
-  // then sign-extended (MULH/MULHU returned only copies of bit 32 on the board).
   assign prod   = a_ext * b_ext;
   assign mul_res = (op == MD_MUL) ? prod[31:0] : prod[63:32];
 
-  // ---------------- Divider ----------------
   typedef enum logic [1:0] {D_IDLE, D_BUSY, D_DONE} dstate_e;
   dstate_e     state_q;
   logic [5:0]  cnt_q;
@@ -58,7 +52,7 @@ module muldiv
 
   always_comb begin
     if (div_by_zero) special_res = is_rem_op ? a : 32'hFFFF_FFFF;
-    else             special_res = is_rem_op ? 32'b0 : 32'h8000_0000;  // overflow
+    else             special_res = is_rem_op ? 32'b0 : 32'h8000_0000;
   end
 
   assign shifted = {rem_q, quo_q[31]};
@@ -103,14 +97,13 @@ module muldiv
           cnt_q <= cnt_q - 6'd1;
           if (cnt_q == 6'd1) state_q <= D_DONE;
         end
-        default: begin  // D_DONE
+        default: begin
           if (advance) state_q <= D_IDLE;
         end
       endcase
     end
   end
 
-  // ---------------- Output ----------------
   always_comb begin
     if (!is_div) begin
       ready  = valid;

@@ -4,14 +4,12 @@ module ram_dp #(
   parameter bit          SYNC  = 1'b0
 ) (
   input  logic        clk,
-  // instruction port (Wishbone slave, read only)
   input  logic        wbi_cyc_i,
   input  logic        wbi_stb_i,
   input  logic [31:0] wbi_adr_i,
   output logic [31:0] wbi_dat_o,
   output logic        wbi_ack_o,
   output logic        wbi_err_o,
-  // data port (Wishbone slave)
   input  logic        wbd_cyc_i,
   input  logic        wbd_stb_i,
   input  logic        wbd_we_i,
@@ -25,7 +23,6 @@ module ram_dp #(
   localparam int AW = $clog2(DEPTH);
   localparam logic [31:0] SIZE = DEPTH * 4;
 
-  // ---------------- Wishbone ports -> internal request view ----------------
   logic [31:0] i_addr, i_rdata, d_addr, d_wdata, d_rdata;
   logic        i_req, i_err, d_req, d_we;
   logic [3:0]  d_be;
@@ -44,7 +41,6 @@ module ram_dp #(
   assign wbd_dat_o = d_rdata;
   assign wbd_ack_o = d_req;
 
-  // ---------------- address decode (both implementations) ----------------
   logic [31:0]   i_off, d_off;
   logic [AW-1:0] i_idx, d_idx;
   logic          i_last;
@@ -62,7 +58,7 @@ module ram_dp #(
     logic [AW-1:0] i_idx_next;
     logic [31:0]   w0;
     /* verilator lint_off UNUSEDSIGNAL */
-    logic [31:0]   w1;  // only the low halfword of the next word is needed
+    logic [31:0]   w1;
     /* verilator lint_on UNUSEDSIGNAL */
 
     assign i_idx_next = i_idx + 1'b1;
@@ -86,8 +82,6 @@ module ram_dp #(
     end
 `endif
   end else begin : g_sync
-    // fetch at halfword h: even h -> {b1[h/2], b0[h/2]},
-    //                      odd h  -> {b0[h/2 + 1], b1[h/2]}
     logic [AW-1:0] b0_iaddr;
     logic [15:0]   b0_iq, b1_iq, b0_dq, b1_dq;
     logic          d_we_q;
@@ -112,7 +106,6 @@ module ram_dp #(
   endgenerate
 
   /* verilator lint_off UNUSEDSIGNAL */
-  // Upper offset bits only matter for the range check.
   logic unused;
   assign unused = ^{i_off[31:AW+2], i_off[0], d_off[31:AW+2], d_off[1:0]};
   /* verilator lint_on UNUSEDSIGNAL */

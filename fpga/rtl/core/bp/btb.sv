@@ -4,7 +4,6 @@ module btb #(
   input  logic        clk,
   input  logic        rst_n,
   /* verilator lint_off UNUSEDSIGNAL */
-  // PC bit 0 is always 0; inv_pc only needs the index bits.
   input  logic [31:0] rd_pc,
   output logic        rd_hit,
   output logic [31:0] rd_target,
@@ -19,9 +18,8 @@ module btb #(
 );
 
   localparam int IW = $clog2(ENTRIES);
-  localparam int TW = 31 - IW;  // tag width: pc[31:IW+1]
+  localparam int TW = 31 - IW;
 
-  // packed arrays: plain registers for synthesis (no memory inference)
   logic [ENTRIES-1:0]         valid_q;
   logic [ENTRIES-1:0][TW-1:0] tag_q;
   logic [ENTRIES-1:0][30:0]   target_q;
@@ -36,7 +34,6 @@ module btb #(
   assign rd_target = {target_q[rd_idx], 1'b0};
   assign rd_type   = type_q[rd_idx];
 
-  // one register set per entry (explicit decode: plain flip-flops)
   genvar i;
   generate
   for (i = 0; i < ENTRIES; i = i + 1) begin : g_e

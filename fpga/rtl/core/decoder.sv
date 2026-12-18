@@ -129,7 +129,7 @@ module decoder
             alu_op  = ALU_SLL;
             illegal = (funct7 != 7'b0000000);
           end
-          default: begin  // 3'b101
+          default: begin
             alu_op  = funct7[5] ? ALU_SRA : ALU_SRL;
             illegal = (funct7 != 7'b0000000) && (funct7 != 7'b0100000);
           end
@@ -160,8 +160,6 @@ module decoder
         end
       end
       OPC_MISC_MEM: begin
-        // FENCE is a NOP (single in-order hart, no caches);
-        // FENCE.I flushes the pipeline at MEM.
         case (funct3)
           3'b000:  ;
           3'b001:  is_fence_i = 1'b1;
@@ -174,7 +172,7 @@ module decoder
             32'h0000_0073: is_ecall  = 1'b1;
             32'h0010_0073: is_ebreak = 1'b1;
             32'h3020_0073: is_mret   = 1'b1;
-            32'h1050_0073: ;  // WFI -> NOP
+            32'h1050_0073: ;
             default:       illegal   = 1'b1;
           endcase
         end else if (funct3 == 3'b100) begin
@@ -189,7 +187,6 @@ module decoder
       default: illegal = 1'b1;
     endcase
 
-    // Only 32-bit encodings reach this decoder.
     if (insn[1:0] != 2'b11) illegal = 1'b1;
 
     if (illegal) begin

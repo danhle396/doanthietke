@@ -3,7 +3,6 @@ module apb_bridge #(
 ) (
   input  logic        clk,
   input  logic        rst_n,
-  // Wishbone slave
   input  logic        wb_cyc_i,
   input  logic        wb_stb_i,
   input  logic        wb_we_i,
@@ -13,7 +12,6 @@ module apb_bridge #(
   output logic [31:0] wb_dat_o,
   output logic        wb_ack_o,
   output logic        wb_err_o,
-  // APB4 master
   output logic [31:0] paddr,
   output logic [15:0] psel,
   output logic        penable,
@@ -55,7 +53,7 @@ module apb_bridge #(
           end
         end
         S_SETUP: state_q <= S_ACCESS;
-        default: begin  // S_ACCESS
+        default: begin
           if (!populated || pready) state_q <= S_IDLE;
         end
       endcase

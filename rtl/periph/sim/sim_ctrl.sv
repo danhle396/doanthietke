@@ -75,7 +75,6 @@ module sim_ctrl #(
 `endif
 
   /* verilator lint_off UNUSEDSIGNAL */
-  // Dummy registers / unused strobe bits in synthesis.
   logic unused;
   assign unused = ^{last_char_q, pstrb[3:1]};
   /* verilator lint_on UNUSEDSIGNAL */

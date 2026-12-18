@@ -22,7 +22,7 @@ module lsu
 
   logic [1:0]  size;
   /* verilator lint_off UNUSEDSIGNAL */
-  logic [31:0] shifted;  // only the low halfword is used for LB/LH
+  logic [31:0] shifted;
   /* verilator lint_on UNUSEDSIGNAL */
 
   assign size = funct3[1:0];
@@ -56,11 +56,11 @@ module lsu
 
   always_comb begin
     case (funct3)
-      3'b000:  load_data = {{24{shifted[7]}}, shifted[7:0]};    // LB
-      3'b001:  load_data = {{16{shifted[15]}}, shifted[15:0]};  // LH
-      3'b100:  load_data = {24'b0, shifted[7:0]};               // LBU
-      3'b101:  load_data = {16'b0, shifted[15:0]};              // LHU
-      default: load_data = dbus_rdata;                          // LW
+      3'b000:  load_data = {{24{shifted[7]}}, shifted[7:0]};
+      3'b001:  load_data = {{16{shifted[15]}}, shifted[15:0]};
+      3'b100:  load_data = {24'b0, shifted[7:0]};
+      3'b101:  load_data = {16'b0, shifted[15:0]};
+      default: load_data = dbus_rdata;
     endcase
   end
 

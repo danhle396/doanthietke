@@ -18,7 +18,6 @@ module de2_top (
     .locked(pll_locked)
   );
 
-  // ---------------- JTAG console (UART over the USB-Blaster cable) ----------------
   logic       uart_tx, uart_rx, jb_rx, host_rst, host_act;
   logic [7:0] tx_byte;
   logic       tx_byte_valid;
@@ -62,7 +61,6 @@ module de2_top (
     .host_act   (host_act)
   );
 
-  // ---------------- push buttons as console commands ----------------
   logic key_rx;
 
   key_cmd u_keys (
@@ -73,7 +71,7 @@ module de2_top (
   );
 
   assign UART_TXD = uart_tx;
-  assign uart_rx  = UART_RXD & jb_rx & key_rx;   // all idle high
+  assign uart_rx  = UART_RXD & jb_rx & key_rx;
 
   assign rst_n = KEY[0] & pll_locked & ~host_rst;
 
@@ -104,13 +102,11 @@ module de2_top (
     .dbg_irq      (dbg_irq)
   );
 
-  // SPI on the expansion header (GPIO_0[2] is an input with a weak pull-up)
   assign GPIO_0[0]   = spi_sclk;
   assign GPIO_0[1]   = spi_mosi;
   assign GPIO_0[2]   = 1'bz;
   assign GPIO_0[6:3] = spi_cs_n;
 
-  // ---------------- 7-segment display and status LEDs ----------------
   logic led_tx, led_host, led_mtip, led_meip, led_spi, led_pass, led_fail;
 
   board_display #(.CLK_HZ(24_000_000)) u_disp (

@@ -5,7 +5,7 @@ import rv_pkg::*;
 module imm_gen
 (
   /* verilator lint_off UNUSEDSIGNAL */
-  input  logic [31:0] insn,  // opcode bits [6:0] carry no immediate
+  input  logic [31:0] insn,
   /* verilator lint_on UNUSEDSIGNAL */
   input  logic [2:0]  imm_type,
   output logic [31:0] imm
@@ -18,7 +18,7 @@ module imm_gen
       IMM_U:   imm = {insn[31:12], 12'b0};
       IMM_J:   imm = {{12{insn[31]}}, insn[19:12], insn[20], insn[30:21], 1'b0};
       IMM_Z:   imm = {20'b0, insn[31:20]};
-      default: imm = {{21{insn[31]}}, insn[30:20]};  // IMM_I
+      default: imm = {{21{insn[31]}}, insn[30:20]};
     endcase
   end
 

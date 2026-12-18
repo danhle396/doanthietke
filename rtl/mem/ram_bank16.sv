@@ -3,13 +3,11 @@ module ram_bank16 #(
   parameter int HALF  = 0
 ) (
   input  logic                     clk,
-  // port A (data)
   input  logic [$clog2(DEPTH)-1:0] a_addr,
   input  logic                     a_we,
   input  logic [1:0]               a_be,
   input  logic [15:0]              a_wdata,
   output logic [15:0]              a_rdata,
-  // port B (instruction, read only)
   input  logic [$clog2(DEPTH)-1:0] b_addr,
   output logic [15:0]              b_rdata
 );

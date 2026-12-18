@@ -23,7 +23,6 @@ module uart_apb #(
                           A_BAUD = 12'h0C, A_IRQ_EN = 12'h10, A_IRQ_ST = 12'h14,
                           A_WM   = 12'h18;
 
-  // ---------------- APB decode ----------------
   logic valid_off, wr, rd;
   assign valid_off = (paddr == A_DATA) || (paddr == A_STATUS) || (paddr == A_CTRL) ||
                      (paddr == A_BAUD) || (paddr == A_IRQ_EN) || (paddr == A_IRQ_ST) ||
@@ -33,14 +32,12 @@ module uart_apb #(
   assign pready  = 1'b1;
   assign pslverr = psel && penable && !valid_off;
 
-  // ---------------- Registers ----------------
   logic [4:0]  ctrl_q;
   logic [15:0] baud_q;
   logic [2:0]  irq_en_q;
   logic [4:0]  wm_tx_q, wm_rx_q;
   logic        overrun_q, frame_q, parity_q, err_q;
 
-  // byte-lane write helper
   function automatic logic [31:0] merge(input logic [31:0] old, input logic [31:0] nw,
                                         input logic [3:0] strb);
     merge = old;
@@ -48,7 +45,6 @@ module uart_apb #(
   endfunction
 
   /* verilator lint_off UNUSEDSIGNAL */
-  // Full-width merged write values; only the implemented bits are stored.
   logic [31:0] ctrl_w, baud_w, irq_en_w, wm_w;
   /* verilator lint_on UNUSEDSIGNAL */
   assign ctrl_w   = merge({27'b0, ctrl_q}, pwdata, pstrb);
@@ -56,7 +52,6 @@ module uart_apb #(
   assign irq_en_w = merge({29'b0, irq_en_q}, pwdata, pstrb);
   assign wm_w     = merge({11'b0, wm_rx_q, 11'b0, wm_tx_q}, pwdata, pstrb);
 
-  // ---------------- FIFOs ----------------
   logic          tx_busy;
   logic          rx_valid, rx_ferr, rx_perr;
   logic [7:0]    rx_data;
@@ -78,7 +73,6 @@ module uart_apb #(
     .clk, .rst_n, .push(rx_push), .wdata(rx_data), .pop(rx_pop), .rdata(rx_rdata),
     .full(rx_full), .empty(rx_empty), .level(rx_level));
 
-  // ---------------- TX / RX engines ----------------
   uart_tx u_tx (
     .clk, .rst_n, .baud_div(baud_q), .en(ctrl_q[0]), .parity_en(ctrl_q[2]),
     .parity_odd(ctrl_q[3]), .stop2(ctrl_q[4]), .data_valid(!tx_empty), .data(tx_rdata),
@@ -89,10 +83,8 @@ module uart_apb #(
     .parity_odd(ctrl_q[3]), .rx(uart_rx), .valid(rx_valid), .data(rx_data),
     .frame_err(rx_ferr), .parity_err(rx_perr));
 
-  // A received byte is stored unless the RX FIFO is full (overrun: dropped).
   assign rx_push = rx_valid && !rx_full;
 
-  // ---------------- Status / interrupts ----------------
   logic tx_wm, rx_wm, err_clr, ovr_ev, ferr_ev, perr_ev;
   assign tx_wm   = (6'(tx_level) <= 6'(wm_tx_q));
   assign rx_wm   = (6'(rx_level) >= 6'(wm_rx_q));
@@ -120,7 +112,6 @@ module uart_apb #(
         wm_tx_q <= wm_w[4:0];
         wm_rx_q <= wm_w[20:16];
       end
-      // sticky error flags: a new event in the same cycle wins over W1C
       overrun_q <= ovr_ev  || (overrun_q && !err_clr);
       frame_q   <= ferr_ev || (frame_q && !err_clr);
       parity_q  <= perr_ev || (parity_q && !err_clr);

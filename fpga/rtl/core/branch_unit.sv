@@ -24,7 +24,7 @@ module branch_unit
   logic        lt_s;
   logic        lt_u;
   /* verilator lint_off UNUSEDSIGNAL */
-  logic [31:0] jalr_sum;  // bit 0 cleared by JALR semantics
+  logic [31:0] jalr_sum;
   /* verilator lint_on UNUSEDSIGNAL */
 
   assign eq   = (rs1 == rs2);

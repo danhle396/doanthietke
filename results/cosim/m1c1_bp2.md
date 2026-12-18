@@ -2,7 +2,7 @@
 
 Harness `cosim/cosim_main.cpp` (Verilator C++): mỗi lệnh RTL retire được so **ngay khi chạy** với lệnh kế tiếp Spike commit (pc, mã lệnh, thanh ghi đích + giá trị, địa chỉ load, địa chỉ + dữ liệu store); lệch là dừng. Giá trị đọc từ counter được theo dõi (taint) như `compare_spike.py`.
 
-MATCH (kể cả KNOWN) 73 / 73; 1639070 lệnh được so khớp; tổng thời gian chạy 8.8 s.
+MATCH (kể cả KNOWN) 64 / 64; 17589 lệnh được so khớp; tổng thời gian chạy 1.7 s.
 
 | Chương trình              | Kết quả | Lệnh so khớp | Giá trị counter bị che | Chu kỳ | Chi tiết                                                                                                                                                         |
 | ------------------------- | ------- | ------------ | ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,14 +70,5 @@ MATCH (kể cả KNOWN) 73 / 73; 1639070 lệnh được so khớp; tổng thờ
 | rv32mi-p-sw-misaligned    | MATCH   |          122 |                      0 |    165 | 122 instructions identical, exit code 0                                                                                                                          |
 | rv32mi-p-zicntr           | MATCH   |          113 |                      0 |    129 | 113 instructions identical, exit code 0                                                                                                                          |
 | rv32mi-p-instret_overflow | MATCH   |           71 |                      0 |     87 | 71 instructions identical, exit code 0                                                                                                                           |
-| bench-coremark            | MATCH   |       650515 |                    158 | 732924 | 650515 instructions identical in lock-step; control flow diverges after a branch on a counter value; exit codes RTL 0 / Spike 0                                  |
-| bench-dhrystone           | MATCH   |       288155 |                     89 | 356446 | 288155 instructions identical in lock-step; control flow diverges after a branch on a counter value; exit codes RTL 0 / Spike 0                                  |
-| bench-median              | MATCH   |         8919 |                     80 |  19783 | 8919 instructions identical in lock-step; control flow diverges after a branch on a counter value; exit codes RTL 0 / Spike 0                                    |
-| bench-memcpy              | MATCH   |        40494 |                     76 |  67197 | 40494 instructions identical in lock-step; control flow diverges after a branch on a counter value; exit codes RTL 0 / Spike 0                                   |
-| bench-multiply            | MATCH   |        42224 |                     80 |  52525 | 42224 instructions identical in lock-step; control flow diverges after a branch on a counter value; exit codes RTL 0 / Spike 0                                   |
-| bench-qsort               | MATCH   |       215614 |                     80 | 263866 | 215614 instructions identical in lock-step; control flow diverges after a branch on a counter value; exit codes RTL 0 / Spike 0                                  |
-| bench-rsort               | MATCH   |       362150 |                     72 | 380547 | 362150 instructions identical in lock-step; control flow diverges after a branch on a counter value; exit codes RTL 0 / Spike 0                                  |
-| bench-towers              | MATCH   |         8157 |                     80 |  15498 | 8157 instructions identical in lock-step; control flow diverges after a branch on a counter value; exit codes RTL 0 / Spike 0                                    |
-| bench-vvadd               | MATCH   |         5253 |                     80 |  13177 | 5253 instructions identical in lock-step; control flow diverges after a branch on a counter value; exit codes RTL 0 / Spike 0                                    |
 
 Tái tạo: `.venv/bin/python scripts/run_cosim.py --config m1c1_bp2`

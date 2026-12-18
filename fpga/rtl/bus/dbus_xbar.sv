@@ -4,7 +4,6 @@ module dbus_xbar #(
   parameter logic [31:0] APB_BASE = 32'h1000_0000,
   parameter logic [31:0] APB_SIZE = 32'h0001_0000
 ) (
-  // master
   input  logic        m_cyc_i,
   input  logic        m_stb_i,
   input  logic        m_we_i,
@@ -14,7 +13,6 @@ module dbus_xbar #(
   output logic [31:0] m_dat_o,
   output logic        m_ack_o,
   output logic        m_err_o,
-  // RAM slave
   output logic        ram_cyc_o,
   output logic        ram_stb_o,
   output logic        ram_we_o,
@@ -23,7 +21,6 @@ module dbus_xbar #(
   output logic [31:0] ram_dat_o,
   input  logic [31:0] ram_dat_i,
   input  logic        ram_ack_i,
-  // APB bridge slave
   output logic        apb_cyc_o,
   output logic        apb_stb_o,
   output logic        apb_we_o,

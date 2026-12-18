@@ -24,14 +24,13 @@ module spi_master (
   logic [3:0]  edge_q;
   logic [7:0]  tx_sh_q, rx_sh_q;
   logic        cpha_q, lsb_q;
-  logic        half;   // half period elapsed
+  logic        half;
   logic        start;
 
   function automatic logic [7:0] rev8(input logic [7:0] x);
     for (int i = 0; i < 8; i++) rev8[i] = x[7 - i];
   endfunction
 
-  // bit-order conversion outside the clocked process (Yosys-friendly)
   logic [7:0] tx_ord, rx_ord;
   assign tx_ord = lsb_first ? rev8(tx_data) : tx_data;
   assign rx_ord = lsb_q ? rev8(rx_sh_q) : rx_sh_q;
@@ -61,11 +60,10 @@ module spi_master (
       cnt_q    <= (half || state_q == S_IDLE) ? 16'd0 : cnt_q + 16'd1;
       if (state_q == S_IDLE) sclk <= cpol;
 
-      // byte delivery at the end of the gap
       if (state_q == S_GAP && half) begin
         rx_valid <= 1'b1;
         rx_data  <= rx_ord;
-        last     <= !tx_valid;  // TX FIFO empty: this was the last byte
+        last     <= !tx_valid;
         state_q  <= S_IDLE;
       end
 
@@ -81,13 +79,13 @@ module spi_master (
       end else if (state_q == S_XFER && half) begin
         sclk   <= !sclk;
         edge_q <= edge_q + 4'd1;
-        if (!edge_q[0]) begin            // leading edge
+        if (!edge_q[0]) begin
           if (!cpha_q) rx_sh_q <= {rx_sh_q[6:0], miso};
           else begin
             mosi    <= tx_sh_q[7];
             tx_sh_q <= {tx_sh_q[6:0], 1'b0};
           end
-        end else begin                   // trailing edge
+        end else begin
           if (!cpha_q) begin
             mosi    <= tx_sh_q[6];
             tx_sh_q <= {tx_sh_q[6:0], 1'b0};

@@ -5,8 +5,8 @@ module soc_top #(
   parameter int BHT_ENTRIES = 256,
   parameter int BTB_ENTRIES = 32,
   parameter bit CORE_SC     = 1'b0,
-  parameter int RAM_DEPTH   = 32768,  // words (32768 = 128 KB); smaller for FPGA builds
-  parameter bit RAM_SYNC    = 1'b0    // 1: falling-edge block-RAM implementation (FPGA)
+  parameter int RAM_DEPTH   = 32768,
+  parameter bit RAM_SYNC    = 1'b0
 ) (
   input  logic        clk,
   input  logic        rst_n,
@@ -19,22 +19,17 @@ module soc_top #(
   input  logic [15:0] gpio_i,
   output logic [15:0] gpio_o,
   output logic [15:0] gpio_oe,
-  // observation only (board display, fpga/board/board_display.sv): existing
-  // nets brought out, no logic added; leave unconnected elsewhere
-  output logic [31:0] dbg_fetch_adr,  // instruction bus address
-  output logic        dbg_fetch,      // instruction bus acknowledge (one fetch)
-  output logic [2:0]  dbg_irq         // {meip, msip, mtip} interrupt lines
+  output logic [31:0] dbg_fetch_adr,
+  output logic        dbg_fetch,
+  output logic [2:0]  dbg_irq
 );
 
-  localparam logic [15:0] SLOT_MASK = 16'h801F;  // slots 0-4 and 15
+  localparam logic [15:0] SLOT_MASK = 16'h801F;
 
   logic rst_sn;
 
   rst_sync u_rst (.clk, .rst_n_in(rst_n), .rst_n_out(rst_sn));
 
-  // ---------------- Core ----------------
-  // Wishbone B4 classic buses: ibus (core -> RAM instruction port),
-  // dbus (core -> dbus_xbar -> RAM data port / apb_bridge).
   logic        ibus_cyc, ibus_stb, ibus_ack, ibus_err;
   logic [31:0] ibus_adr, ibus_dat;
   logic        dbus_cyc, dbus_stb, dbus_we, dbus_ack, dbus_err;
@@ -70,7 +65,6 @@ module soc_top #(
   end
   endgenerate
 
-  // ---------------- Memory & bus ----------------
   logic        ram_cyc, ram_stb, ram_we, ram_ack;
   logic [3:0]  ram_sel;
   logic [31:0] ram_adr, ram_wdat, ram_rdat;
@@ -116,7 +110,6 @@ module soc_top #(
     .prdata, .pready, .pslverr, .slot
   );
 
-  // ---------------- APB slaves ----------------
   logic [31:0] uart_prdata, spi_prdata, tmr_prdata, gpio_prdata, intc_prdata, sim_prdata;
   logic        uart_pready, spi_pready, tmr_pready, gpio_pready, intc_pready, sim_pready;
   logic        uart_pslverr, spi_pslverr, tmr_pslverr, gpio_pslverr, intc_pslverr, sim_pslverr;
@@ -163,7 +156,6 @@ module soc_top #(
     .prdata(sim_prdata), .pready(sim_pready), .pslverr(sim_pslverr)
   );
 
-  // response mux (slot of the current transfer)
   always_comb begin
     case (slot)
       4'd0:    begin prdata = uart_prdata; pready = uart_pready; pslverr = uart_pslverr; end
@@ -177,8 +169,6 @@ module soc_top #(
   end
 
   /* verilator lint_off UNUSEDSIGNAL */
-  // pprot is fixed to 0; upper PADDR bits are decoded by the bridge;
-  // PSEL of empty slots is never asserted.
   logic unused;
   assign unused = ^{pprot, paddr[31:12], psel[14:5]};
   /* verilator lint_on UNUSEDSIGNAL */
